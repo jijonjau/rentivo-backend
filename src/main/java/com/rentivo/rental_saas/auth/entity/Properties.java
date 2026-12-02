@@ -1,5 +1,6 @@
 package com.rentivo.rental_saas.auth.entity;
 
+import com.rentivo.rental_saas.auth.common.EntityStatus;
 import com.rentivo.rental_saas.auth.common.ListingStatus;
 import com.rentivo.rental_saas.auth.common.PropertyType;
 import jakarta.persistence.*;
@@ -56,10 +57,10 @@ public class Properties {
     private ListingStatus listingStatus;
 
     @Column(nullable = false)
-    private boolean enabled;
+    private EntityStatus status;
 
     @Column(columnDefinition = "TEXT")
-    private String reviewDescription;
+    private String statusReason;
 
     @CreationTimestamp
     @Column(nullable = false, updatable = false)

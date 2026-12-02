@@ -5,6 +5,7 @@ import com.rentivo.rental_saas.auth.common.EntityStatus;
 import com.rentivo.rental_saas.auth.common.OnboardingStatus;
 import com.rentivo.rental_saas.auth.dto.CreateAgencyRequest;
 import com.rentivo.rental_saas.auth.dto.FetchAgencyResponse;
+import com.rentivo.rental_saas.auth.dto.UpdateStatusRequest;
 import com.rentivo.rental_saas.auth.entity.Agencies;
 import com.rentivo.rental_saas.auth.entity.Users;
 import com.rentivo.rental_saas.auth.repository.AgencyRepo;
@@ -28,6 +29,7 @@ import java.net.MalformedURLException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.Paths;
+import java.util.Objects;
 
 @Service
 @AllArgsConstructor
@@ -36,19 +38,6 @@ public class AgencyService {
     private final AgencyRepo agencyRepo;
     private final UserRepo userRepo;
     private final FileStorageService fileStorageService;
-
-    // Helper methods
-    private static @NonNull Agencies getAgencies(CreateAgencyRequest request) {
-        Agencies agency = new Agencies();
-
-        agency.setAgencyName(request.getAgencyName());
-        agency.setRegistrationNumber(request.getRegistrationNumber());
-        agency.setEmail(request.getEmail());
-        agency.setPhoneNumber(request.getPhoneNumber());
-        agency.setPhysicalAddress(request.getPhysicalAddress());
-        agency.setStatus(EntityStatus.ACTIVE);
-        return agency;
-    }
 
     @Transactional
     public void createAgency(
@@ -168,6 +157,35 @@ public class AgencyService {
         return PageResponseMapper.toPageResponse(mapped);
     }
 
+    @Transactional
+    public void updateAgencyStatus(Long id, UpdateStatusRequest request, Users user) {
+
+        Agencies agency = agencyRepo.findById(id)
+                .orElseThrow(() -> new ResourceNotFoundException("Agency not found"));
+
+        EntityStatus status = EntityStatus.fromCode(request.getStatus());
+
+        validateAgencyAccess(user, agency, status);
+
+        agency.setStatus(status);
+        agency.setStatusReason(request.getReason());
+
+        agencyRepo.save(agency);
+    }
+
+    // Helper methods
+    private static @NonNull Agencies getAgencies(CreateAgencyRequest request) {
+        Agencies agency = new Agencies();
+
+        agency.setAgencyName(request.getAgencyName());
+        agency.setRegistrationNumber(request.getRegistrationNumber());
+        agency.setEmail(request.getEmail());
+        agency.setPhoneNumber(request.getPhoneNumber());
+        agency.setPhysicalAddress(request.getPhysicalAddress());
+        agency.setStatus(EntityStatus.ACTIVE);
+        agency.setStatusReason("Agency created successfully");
+        return agency;
+    }
     private FetchAgencyResponse mapToFetchAgencyResponse(Agencies agency) {
 
         return FetchAgencyResponse.builder()
@@ -186,5 +204,37 @@ public class AgencyService {
                 .createdBy(agency.getCreatedBy().getId())
                 .updatedAt(agency.getUpdatedAt())
                 .build();
+    }
+
+    private void validateAgencyAccess(Users user, Agencies agency, EntityStatus requestedStatus) {
+
+        boolean isSuperAdmin = "SUPER_ADMIN".equals(
+                user.getRole().getRoleName()
+        );
+
+        boolean isOwner = Objects.equals(
+                agency.getCreatedBy().getId(),
+                user.getId()
+        );
+
+        if (isSuperAdmin) {
+            return;
+        }
+
+        if (!isOwner) {
+            throw new AccessDeniedException("You cannot modify this agency");
+        }
+
+        if (agency.getStatus() == EntityStatus.SUSPENDED) {
+            throw new AccessDeniedException(
+                    "Suspended agencies can only be reactivated by a Super Admin"
+            );
+        }
+
+        if (requestedStatus == EntityStatus.SUSPENDED) {
+            throw new AccessDeniedException(
+                    "Only a Super Admin can suspend an agency"
+            );
+        }
     }
 }

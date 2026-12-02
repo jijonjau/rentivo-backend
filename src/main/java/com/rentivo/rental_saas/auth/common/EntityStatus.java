@@ -9,8 +9,8 @@ import java.util.Arrays;
 @RequiredArgsConstructor
 public enum EntityStatus {
     ACTIVE(200),
-    SUSPENDED(301),
-    DISABLED(300);
+    DISABLED(300),
+    SUSPENDED(301);
 
     private final long code;
 

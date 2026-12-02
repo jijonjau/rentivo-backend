@@ -3,6 +3,7 @@ package com.rentivo.rental_saas.auth.controller;
 import com.rentivo.rental_saas.auth.common.EntityStatus;
 import com.rentivo.rental_saas.auth.dto.CreateAgencyRequest;
 import com.rentivo.rental_saas.auth.dto.FetchAgencyResponse;
+import com.rentivo.rental_saas.auth.dto.UpdateStatusRequest;
 import com.rentivo.rental_saas.auth.entity.Users;
 import com.rentivo.rental_saas.auth.service.AgencyService;
 import com.rentivo.rental_saas.common.response.ApiResponse;
@@ -97,5 +98,20 @@ public class AgencyController {
                                 entityStatus, search, pageRequest, user)
                 )
         );
+    }
+
+    @PatchMapping("/{id}/status")
+    public ResponseEntity<?> updateAgencyStatus(
+            @PathVariable Long id,
+            @Valid @RequestBody UpdateStatusRequest request,
+            Authentication authentication
+    ) {
+        Users user = (Users) authentication.getPrincipal();
+
+        agencyService.updateAgencyStatus(id, request, user);
+
+        return ResponseEntity.ok(ApiResponse.success(
+                200, "Agency status updated successfully", null
+        ));
     }
 }

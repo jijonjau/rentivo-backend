@@ -57,7 +57,7 @@ public class SecurityConfig {
     }
 
     @Bean
-    public SecurityFilterChain securityFilterChain(HttpSecurity http) throws Exception {
+    public SecurityFilterChain securityFilterChain(HttpSecurity http) {
 
         http
                 .cors(Customizer.withDefaults())
@@ -73,7 +73,8 @@ public class SecurityConfig {
                                 "/api/v1/auth/verify-otp",
                                 "/api/v1/auth/resend-otp",
                                 "/api/v1/properties/public",
-                                "/api/v1/properties/public/**"
+                                "/api/v1/properties/public/**",
+                                "/api/v1/reference-data/**"
                         )
                 )
 //                .csrf(AbstractHttpConfigurer::disable)
@@ -90,8 +91,9 @@ public class SecurityConfig {
                                 "/api/v1/auth/login",
                                 "/api/v1/auth/forgot-password",
                                 "/api/v1/properties/public",
-                                "/api/v1/properties/public/*",
-                                "/api/v1/properties/public/images/*"
+                                "/api/v1/properties/public/**",
+                                "/api/v1/properties/public/images/**",
+                                "/api/v1/reference-data/**"
                         ).permitAll()
 
                         // Refresh token only
@@ -134,6 +136,20 @@ public class SecurityConfig {
                         .requestMatchers(HttpMethod.POST, "/api/v1/agencies/**")
                         .hasAuthority("AGENCY_CREATE")
 
+                        .requestMatchers(
+                                HttpMethod.PATCH, "/api/v1/agencies/*/status"
+                        ).hasAuthority("AGENCY_ENABLE_DISABLE")
+
+                        // Properties CRUD APIs
+                        .requestMatchers(HttpMethod.GET, "/api/v1/properties/**")
+                        .hasAuthority("PROPERTY_READ")
+
+                        .requestMatchers(HttpMethod.POST, "/api/v1/agencies/**")
+                        .hasAuthority("PROPERTY_CREATE")
+
+                        .requestMatchers(
+                                HttpMethod.PATCH, "/api/v1/properties/*/status"
+                        ).hasAuthority("PROPERTY_ENABLE_DISABLE")
 
                         // Remaining endpoints require ACCESS
                         .anyRequest().hasAuthority("ACCESS")

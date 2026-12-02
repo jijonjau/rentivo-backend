@@ -41,6 +41,9 @@ public class Agencies {
     @Column(nullable = false)
     private EntityStatus status;
 
+    @Column(columnDefinition = "TEXT")
+    private String statusReason;
+
     @OneToOne(fetch = FetchType.LAZY, optional = false)
     @JoinColumn(name = "created_by_user_id", nullable = false, unique = true)
     private Users createdBy;

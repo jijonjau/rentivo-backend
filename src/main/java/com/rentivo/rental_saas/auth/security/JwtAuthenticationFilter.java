@@ -71,7 +71,8 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
                 uri.equals("/api/v1/auth/register") ||
                 uri.equals("/api/v1/auth/forgot-password") ||
                 uri.equals("/api/v1/properties/public") ||
-                uri.startsWith("/api/v1/properties/public/")) {
+                uri.startsWith("/api/v1/properties/public/") ||
+                uri.startsWith("/api/v1/reference-data/")) {
 
             filterChain.doFilter(request, response);
             return;

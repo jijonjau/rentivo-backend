@@ -8,6 +8,6 @@ import lombok.Setter;
 @Setter
 @AllArgsConstructor
 public class FetchReferenceData {
-    private Long id;
-    private String name;
+    private Long value;
+    private String label;
 }

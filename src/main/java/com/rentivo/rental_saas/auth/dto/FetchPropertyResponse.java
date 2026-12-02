@@ -22,7 +22,7 @@ public class FetchPropertyResponse {
     private String description;
     private Integer totalUnits;
     private Integer occupiedUnits;
-    private boolean enabled;
+    private String status;
     private List<PropertyImageResponse> images;
     private LocalDateTime createdAt;
 }

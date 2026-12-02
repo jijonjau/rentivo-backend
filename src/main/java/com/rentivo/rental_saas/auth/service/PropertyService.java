@@ -1,6 +1,7 @@
 package com.rentivo.rental_saas.auth.service;
 
 import com.rentivo.rental_saas.auth.common.AccountType;
+import com.rentivo.rental_saas.auth.common.EntityStatus;
 import com.rentivo.rental_saas.auth.common.ListingStatus;
 import com.rentivo.rental_saas.auth.common.PropertyType;
 import com.rentivo.rental_saas.auth.config.FileStorageProperties;
@@ -69,6 +70,7 @@ public class PropertyService {
         property.setTotalUnits(request.getTotalUnits());
         property.setOccupiedUnits(0);
         property.setListingStatus(ListingStatus.PUBLISHED);
+        property.setStatus(EntityStatus.ACTIVE);
 
         assignPropertyOwnership(property, user);
 
@@ -132,6 +134,7 @@ public class PropertyService {
 
         Page<Properties> propertyPage = propertyRepo.findPublicProperties(
                 ListingStatus.PUBLISHED,
+                EntityStatus.ACTIVE,
                 propertyType,
                 county,
                 pageable
@@ -157,9 +160,10 @@ public class PropertyService {
     public FetchPropertyResponse fetchPublicProperty(Long propertyId) {
 
         Properties property = propertyRepo
-                .findByIdAndListingStatusAndEnabledTrue(
+                .findByIdAndListingStatusAndStatus(
                         propertyId,
-                        ListingStatus.PUBLISHED
+                        ListingStatus.PUBLISHED,
+                        EntityStatus.ACTIVE
                 )
                 .orElseThrow(() ->
                         new ResourceNotFoundException("Property not found"));
@@ -400,7 +404,7 @@ public class PropertyService {
                 .description(property.getDescription())
                 .totalUnits(property.getTotalUnits())
                 .occupiedUnits(property.getOccupiedUnits())
-                .enabled(property.isEnabled())
+                .status(property.getStatus().name())
                 .images(images)
                 .createdAt(property.getCreatedAt())
                 .build();

@@ -1,5 +1,6 @@
 package com.rentivo.rental_saas.auth.repository;
 
+import com.rentivo.rental_saas.auth.common.EntityStatus;
 import com.rentivo.rental_saas.auth.common.ListingStatus;
 import com.rentivo.rental_saas.auth.common.PropertyType;
 import com.rentivo.rental_saas.auth.entity.Properties;
@@ -18,7 +19,7 @@ public interface PropertyRepo extends JpaRepository<Properties, Long> {
     @Query("""
                 SELECT p FROM Properties p
                 WHERE p.listingStatus = :listingStatus
-                AND p.enabled = true
+                AND p.status = :status
                 AND (:propertyType IS NULL OR p.propertyType = :propertyType)
                 AND (
                     CAST(:county AS string) IS NULL
@@ -26,15 +27,17 @@ public interface PropertyRepo extends JpaRepository<Properties, Long> {
                 )
             """)
     Page<Properties> findPublicProperties(
-            ListingStatus listingStatus,
-            PropertyType propertyType,
-            String county,
+            @Param("listingStatus") ListingStatus listingStatus,
+            @Param("status") EntityStatus status,
+            @Param("propertyType") PropertyType propertyType,
+            @Param("county") String county,
             Pageable pageable
     );
 
-    Optional<Properties> findByIdAndListingStatusAndEnabledTrue(
+    Optional<Properties> findByIdAndListingStatusAndStatus(
             Long id,
-            ListingStatus listingStatus
+            ListingStatus listingStatus,
+            EntityStatus status
     );
 
     @Query("""
@@ -49,7 +52,7 @@ public interface PropertyRepo extends JpaRepository<Properties, Long> {
     Page<Properties> findAllWithFilters(
             @Param("listingStatus") ListingStatus listingStatus,
             @Param("propertyType") PropertyType propertyType,
-            @Param("county") String county, // to add filter by owner
+            @Param("county") String county,
             Pageable pageable
     );
 
