@@ -121,8 +121,9 @@ app:
 
       # Property images
       property-images-path: ${app.file.upload.base-path}/properties
-      max-image-size: 5MB
-      max-images: 10
+      property-image-url: /api/v1/properties/public/images/
+      max-image-size: 3MB
+      max-images: 5
       allowed-image-types:
         - image/jpeg
         - image/png
@@ -131,3 +132,8 @@ app:
       # Cleanup
       cleanup-interval-ms: 3600000 # Every hour
       cleanup-after-hours: 24
+
+  data-import:
+    enabled: false
+    counties-file: data/all-county.json
+    sub-counties-file: data/all-subcounty.json

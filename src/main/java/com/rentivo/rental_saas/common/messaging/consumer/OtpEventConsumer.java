@@ -1,8 +1,8 @@
 package com.rentivo.rental_saas.common.messaging.consumer;
 
-import com.rentivo.rental_saas.auth.service.OtpService;
 import com.rentivo.rental_saas.common.messaging.event.OtpEventType;
 import com.rentivo.rental_saas.common.messaging.event.OtpRequestedEvent;
+import com.rentivo.rental_saas.service.OtpService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.amqp.rabbit.annotation.RabbitListener;
 import org.springframework.amqp.rabbit.config.SimpleRabbitListenerContainerFactory;
@@ -26,21 +26,21 @@ public class OtpEventConsumer {
         return factory;
     }
 
-    @RabbitListener(queues = "${rentivo.rabbitmq.queues.register-otp}")
+    @RabbitListener(queues = "${rentivo.rabbitmq.queues.register-otp}" )
     public void handleRegisterOtpRequest(OtpRequestedEvent event) {
         if (event.getEventType() == OtpEventType.REGISTER) {
             otpService.generateOtp(event.getUserId(), event.getEventType());
         }
     }
 
-    @RabbitListener(queues = "${rentivo.rabbitmq.queues.login-otp}")
+    @RabbitListener(queues = "${rentivo.rabbitmq.queues.login-otp}" )
     public void handleLoginOtpRequest(OtpRequestedEvent event) {
         if (event.getEventType() == OtpEventType.LOGIN) {
             otpService.generateOtp(event.getUserId(), event.getEventType());
         }
     }
 
-    @RabbitListener(queues = "${rentivo.rabbitmq.queues.reset-password-otp}")
+    @RabbitListener(queues = "${rentivo.rabbitmq.queues.reset-password-otp}" )
     public void handlePasswordResetOtpRequest(OtpRequestedEvent event) {
         if (event.getEventType() == OtpEventType.PASSWORD_RESET) {
             otpService.generateOtp(event.getUserId(), event.getEventType());

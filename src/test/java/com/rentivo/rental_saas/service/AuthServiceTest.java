@@ -1,11 +1,10 @@
 package com.rentivo.rental_saas.service;
 
-import com.rentivo.rental_saas.auth.dto.AuthResponse;
-import com.rentivo.rental_saas.auth.dto.LoginRequest;
-import com.rentivo.rental_saas.auth.entity.Users;
-import com.rentivo.rental_saas.auth.repository.UserRepo;
-import com.rentivo.rental_saas.auth.security.JwtService;
-import com.rentivo.rental_saas.auth.service.AuthService;
+import com.rentivo.rental_saas.dto.AuthResponse;
+import com.rentivo.rental_saas.dto.LoginRequest;
+import com.rentivo.rental_saas.entity.Users;
+import com.rentivo.rental_saas.repository.UserRepo;
+import com.rentivo.rental_saas.security.JwtService;
 import com.rentivo.rental_saas.common.exception.AccountDisabledException;
 import com.rentivo.rental_saas.common.exception.InvalidCredentialsException;
 import com.rentivo.rental_saas.common.messaging.event.OtpRequestedEvent;

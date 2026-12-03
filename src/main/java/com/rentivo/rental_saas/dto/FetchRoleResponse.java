@@ -1,0 +1,18 @@
+package com.rentivo.rental_saas.dto;
+
+import com.rentivo.rental_saas.utils.AccountType;
+
+import java.time.LocalDateTime;
+import java.util.Set;
+
+public record FetchRoleResponse(
+        Long id,
+        String roleName,
+        AccountType accountType,
+        Set<Long> permissionIds,
+        String status,
+        boolean systemRole,
+        Long ownerId,
+        LocalDateTime createdAt,
+        LocalDateTime updatedAt
+) {}
