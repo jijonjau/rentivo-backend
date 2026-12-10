@@ -13,15 +13,8 @@ import org.springframework.data.repository.query.Param;
 import java.util.Optional;
 
 public interface RolesRepo extends JpaRepository<Roles, Long> {
-    Optional<Roles> findByRoleName(String name);
 
     Optional<Roles> findByRoleNameAndAccountTypeAndSystemRole(
-            String roleName,
-            AccountType accountType,
-            boolean systemRole
-    );
-
-    boolean existsByRoleNameAndAccountTypeAndSystemRole(
             String roleName,
             AccountType accountType,
             boolean systemRole
@@ -43,9 +36,9 @@ public interface RolesRepo extends JpaRepository<Roles, Long> {
             )
             """)
     Page<Roles> findVisibleRoles(
-            @Param("status" ) EntityStatus status,
-            @Param("accountType" ) AccountType accountType,
-            @Param("owner" ) Users owner,
+            @Param("status") EntityStatus status,
+            @Param("accountType") AccountType accountType,
+            @Param("owner") Users owner,
             Pageable pageable
     );
 
@@ -55,8 +48,8 @@ public interface RolesRepo extends JpaRepository<Roles, Long> {
             AND (:accountType IS NULL OR r.accountType = :accountType)
             """)
     Page<Roles> findAllWithFilters(
-            @Param("status" ) EntityStatus status,
-            @Param("accountType" ) AccountType accountType,
+            @Param("status") EntityStatus status,
+            @Param("accountType") AccountType accountType,
             Pageable pageable
     );
 }

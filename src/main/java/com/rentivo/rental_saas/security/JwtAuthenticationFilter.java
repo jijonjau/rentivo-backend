@@ -35,7 +35,7 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
 
         List<SimpleGrantedAuthority> authorities = new ArrayList<>(
                 List.of(
-                        new SimpleGrantedAuthority("ACCESS" ),
+                        new SimpleGrantedAuthority("ACCESS"),
                         new SimpleGrantedAuthority(
                                 "ROLE_" + user.getRole().getRoleName()
                         )
@@ -67,12 +67,12 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
         String uri = request.getServletPath();
 
         if ("OPTIONS".equalsIgnoreCase(request.getMethod()) ||
-                uri.equals("/api/v1/auth/login" ) ||
-                uri.equals("/api/v1/auth/register" ) ||
-                uri.equals("/api/v1/auth/forgot-password" ) ||
-                uri.equals("/api/v1/properties/public" ) ||
-                uri.startsWith("/api/v1/properties/public/" ) ||
-                uri.startsWith("/api/v1/reference-data/" )) {
+                uri.equals("/api/v1/auth/login") ||
+                uri.equals("/api/v1/auth/register") ||
+                uri.equals("/api/v1/auth/forgot-password") ||
+                uri.equals("/api/v1/properties/public") ||
+                uri.startsWith("/api/v1/properties/public/") ||
+                uri.startsWith("/api/v1/reference-data/")) {
 
             filterChain.doFilter(request, response);
             return;
@@ -86,30 +86,31 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
         String token = null;
 
         // Refresh endpoint must exclusively use the refresh cookie.
-        if (uri.equals("/api/v1/auth/refresh" )) {
+        if (uri.equals("/api/v1/auth/refresh")) {
 
-            token = extractCookie(request, "REFRESH_TOKEN" );
+            token = extractCookie(request, "REFRESH_TOKEN");
 
         } else {
 
             // OTP and password-reset endpoints use Authorization headers.
             boolean tokenHeaderEndpoint =
-                    uri.equals("/api/v1/auth/verify-otp" ) ||
-                            uri.equals("/api/v1/auth/resend-otp" ) ||
-                            uri.equals("/api/v1/auth/reset-password" );
+                    uri.equals("/api/v1/auth/verify-otp") ||
+                            uri.equals("/api/v1/auth/resend-otp") ||
+                            uri.equals("/api/v1/auth/reset-password") ||
+                            uri.equals("/api/v1/auth/change-password-required");
 
             if (tokenHeaderEndpoint) {
 
-                String authHeader = request.getHeader("Authorization" );
+                String authHeader = request.getHeader("Authorization");
 
-                if (authHeader != null && authHeader.startsWith("Bearer " )) {
+                if (authHeader != null && authHeader.startsWith("Bearer ")) {
                     token = authHeader.substring(7);
                 }
 
             } else {
 
                 // Normal protected endpoints use the access cookie.
-                token = extractCookie(request, "ACCESS_TOKEN" );
+                token = extractCookie(request, "ACCESS_TOKEN");
             }
         }
 
@@ -175,7 +176,7 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
 
             } else if ("REFRESH".equals(tokenType)) {
 
-                if (!uri.equals("/api/v1/auth/refresh" )) {
+                if (!uri.equals("/api/v1/auth/refresh")) {
                     response.sendError(
                             HttpServletResponse.SC_UNAUTHORIZED,
                             "Refresh token cannot access this resource"
@@ -189,7 +190,7 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
                         new UsernamePasswordAuthenticationToken(
                                 email,
                                 null,
-                                List.of(new SimpleGrantedAuthority("REFRESH" ))
+                                List.of(new SimpleGrantedAuthority("REFRESH"))
                         );
 
                 SecurityContextHolder.getContext().setAuthentication(authentication);
@@ -210,11 +211,31 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
                         new UsernamePasswordAuthenticationToken(
                                 userId,
                                 null,
-                                List.of(new SimpleGrantedAuthority("PASSWORD_RESET" ))
+                                List.of(new SimpleGrantedAuthority("PASSWORD_RESET"))
                         );
 
                 SecurityContextHolder.getContext().setAuthentication(authentication);
 
+            } else if ("MUST_CHANGE_PASSWORD".equals(tokenType)) {
+
+                Long userId = jwtService.extractMustChangePasswordUserId(token);
+
+                if (!userRepo.existsById(userId)) {
+                    response.sendError(
+                            HttpServletResponse.SC_UNAUTHORIZED,
+                            "User not found"
+                    );
+                    return;
+                }
+
+                UsernamePasswordAuthenticationToken authentication =
+                        new UsernamePasswordAuthenticationToken(
+                                userId,
+                                null,
+                                List.of(new SimpleGrantedAuthority("MUST_CHANGE_PASSWORD"))
+                        );
+
+                SecurityContextHolder.getContext().setAuthentication(authentication);
             } else {
 
                 response.sendError(

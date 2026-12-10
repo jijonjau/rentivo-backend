@@ -32,10 +32,10 @@ public class LocationDataLoader implements CommandLineRunner {
     private final SubCountiesRepo subCountiesRepo;
     private final ObjectMapper objectMapper;
 
-    @Value("${app.data-import.counties-file}" )
+    @Value("${app.data-import.counties-file}")
     private String countiesFile;
 
-    @Value("${app.data-import.sub-counties-file}" )
+    @Value("${app.data-import.sub-counties-file}")
     private String subCountiesFile;
 
     @Override
@@ -44,7 +44,7 @@ public class LocationDataLoader implements CommandLineRunner {
         importCounties();
         importSubCounties();
 
-        log.info("Kenya location data import completed successfully." );
+        log.info("Kenya location data import completed successfully.");
     }
 
     private void importCounties() throws IOException {
@@ -55,8 +55,8 @@ public class LocationDataLoader implements CommandLineRunner {
 
         for (JsonNode record : records) {
 
-            String code = record.path("id" ).stringValue();
-            String name = record.path("name" ).path("en" ).stringValue();
+            String code = record.path("id").stringValue();
+            String name = record.path("name").path("en").stringValue();
 
             if (code.isBlank() || name.isBlank()) {
                 continue;
@@ -82,8 +82,8 @@ public class LocationDataLoader implements CommandLineRunner {
 
         for (JsonNode record : records) {
 
-            String name = record.path("name" ).path("en" ).stringValue();
-            String countyCode = record.path("parent" ).path("id" ).stringValue();
+            String name = record.path("name").path("en").stringValue();
+            String countyCode = record.path("parent").path("id").stringValue();
 
             if (name.isBlank() || countyCode.isBlank()) {
                 continue;

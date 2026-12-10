@@ -21,7 +21,7 @@ import java.util.stream.Stream;
 @Configuration
 public class RoleSeederConfig {
 
-    @Value("${rentivo.seeder.enabled}" )
+    @Value("${rentivo.seeder.enabled}")
     private boolean seedEnabled;
 
     @Bean
@@ -44,6 +44,10 @@ public class RoleSeederConfig {
                     "CAN_VIEW_ROLE",
                     "CAN_UPDATE_ROLE",
                     "CAN_ENABLE_DISABLE_ROLE",
+                    "CAN_CREATE_USER",
+                    "CAN_VIEW_USER",
+                    "CAN_UPDATE_USER",
+                    "CAN_ENABLE_DISABLE_USER",
                     "CAN_CREATE_USER",
                     "CAN_VIEW_USER",
                     "CAN_UPDATE_USER",
@@ -106,9 +110,11 @@ public class RoleSeederConfig {
 
                 Set<Permissions> assignedPermissions = permissions.stream()
                         .filter(permission ->
-                                permissionNames.contains(
-                                        permission.getPermissionName()
-                                )
+                                permissionNames.contains(permission.getPermissionName())
+                        )
+                        .filter(permission ->
+                                permission.getAllowedAccountTypes()
+                                        .contains(accountTypes.get(roleName))
                         )
                         .collect(Collectors.toSet());
 

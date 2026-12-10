@@ -14,6 +14,7 @@ public class AuthResponse {
 
     private String otpToken;
     private String passwordResetToken;
+    private String mustChangePasswordToken;
     private long expiresIn;
     private String tokenType = "Bearer";
 }

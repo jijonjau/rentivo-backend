@@ -37,48 +37,69 @@ public class RoleService {
     @Transactional
     public void createRole(CreateRoleRequest request, Users user) {
 
-        AccountType accountType = AccountType.fromCode(request.getAccountType());
-
         boolean isSuperAdmin = "SUPER_ADMIN".equals(
                 user.getRole().getRoleName()
         );
 
-        // Non-super-admins can only create roles for their account type
-        if (!isSuperAdmin && user.getAccountType() != accountType) {
-            throw new AccessDeniedException("You cannot create roles for this account type" );
+        // Account type comes from the authenticated user
+        AccountType accountType = user.getAccountType();
+
+        // Check duplicate custom role names for the creator
+        if (roleRepo.existsByRoleNameAndAccountTypeAndOwner(
+                request.getRoleName(), accountType, user)) {
+
+            throw new ResourceAlreadyExistsException(
+                    "Role already exists"
+            );
         }
 
-        if (isSuperAdmin) {
-            if (roleRepo.existsByRoleNameAndAccountTypeAndSystemRole(
-                    request.getRoleName(), accountType, true)) {
-                throw new ResourceAlreadyExistsException("Role already exists" );
-            }
-        } else {
-            if (roleRepo.existsByRoleNameAndAccountTypeAndOwner(
-                    request.getRoleName(), accountType, user)) {
-                throw new ResourceAlreadyExistsException("Role already exists" );
-            }
-        }
-
+        // Fetch selected permissions
         Set<Permissions> permissions = new HashSet<>(
                 permissionsRepo.findAllById(request.getPermissionIds())
         );
 
+        // Validate that all permissions exist
         if (permissions.size() != request.getPermissionIds().size()) {
-            throw new ResourceNotFoundException("One or more permissions do not exist" );
+            throw new ResourceNotFoundException(
+                    "One or more permissions do not exist"
+            );
         }
 
+        // Validate account-type eligibility
+        boolean hasInvalidPermissions = permissions.stream()
+                .anyMatch(permission ->
+                        !permission.getAllowedAccountTypes()
+                                .contains(accountType)
+                );
+
+        if (hasInvalidPermissions) {
+            throw new AccessDeniedException(
+                    "One or more permissions are unavailable for your account type"
+            );
+        }
+
+        // Prevent privilege escalation for non-super admins
+        if (!isSuperAdmin) {
+
+            Set<Permissions> userPermissions =
+                    user.getRole().getPermissions();
+
+            if (!userPermissions.containsAll(permissions)) {
+                throw new AccessDeniedException(
+                        "You cannot assign permissions you do not possess"
+                );
+            }
+        }
+
+        // Create custom role
         Roles role = new Roles();
         role.setRoleName(request.getRoleName());
         role.setAccountType(accountType);
         role.setPermissions(permissions);
         role.setStatus(EntityStatus.ACTIVE);
-        role.setSystemRole(isSuperAdmin);
 
-        // Only custom roles have an owner
-        if (!isSuperAdmin) {
-            role.setOwner(user);
-        }
+        role.setSystemRole(false);
+        role.setOwner(user);
 
         roleRepo.save(role);
     }
@@ -103,11 +124,11 @@ public class RoleService {
 
             if (userAccountType != AccountType.AGENCY &&
                     userAccountType != AccountType.LANDLORD) {
-                throw new AccessDeniedException("You cannot access roles" );
+                throw new AccessDeniedException("You cannot access roles");
             }
 
             if (accountType != null && accountType != userAccountType) {
-                throw new AccessDeniedException("You cannot access roles for this account type" );
+                throw new AccessDeniedException("You cannot access roles for this account type");
             }
 
             roles = roleRepo.findVisibleRoles(
@@ -141,7 +162,7 @@ public class RoleService {
     public FetchRoleResponse fetchRoleById(Long id, Users user) {
 
         Roles role = roleRepo.findById(id)
-                .orElseThrow(() -> new ResourceNotFoundException("Role not found" ));
+                .orElseThrow(() -> new ResourceNotFoundException("Role not found"));
 
         boolean isSuperAdmin = "SUPER_ADMIN".equals(
                 user.getRole().getRoleName()
@@ -153,14 +174,14 @@ public class RoleService {
 
             if (userAccountType != AccountType.AGENCY &&
                     userAccountType != AccountType.LANDLORD) {
-                throw new AccessDeniedException("You cannot access roles" );
+                throw new AccessDeniedException("You cannot access roles");
             }
 
             boolean isVisible = role.getAccountType() == userAccountType &&
                     (role.isSystemRole() || user.equals(role.getOwner()));
 
             if (!isVisible) {
-                throw new AccessDeniedException("You cannot access this role" );
+                throw new AccessDeniedException("You cannot access this role");
             }
         }
 
@@ -180,9 +201,13 @@ public class RoleService {
     }
 
     @Transactional(readOnly = true)
-    public List<FetchReferenceData> fetchPermissions() {
-        return permissionsRepo.findAll()
-                .stream()
+    public List<FetchReferenceData> fetchPermissions(Users user) {
+
+        return permissionsRepo.findAll().stream()
+                .filter(permission ->
+                        permission.getAllowedAccountTypes()
+                                .contains(user.getAccountType())
+                )
                 .map(permission -> new FetchReferenceData(
                         permission.getId(),
                         permission.getPermissionName()
@@ -194,28 +219,61 @@ public class RoleService {
     public void updateRole(Long id, CreateRoleRequest request, Users user) {
 
         Roles role = roleRepo.findById(id)
-                .orElseThrow(() -> new ResourceNotFoundException("Role not found" ));
+                .orElseThrow(() -> new ResourceNotFoundException("Role not found"));
 
         boolean isSuperAdmin = validateRoleAccess(user, role);
 
-        // Duplicate name validation
-        boolean duplicate = isSuperAdmin
-                ? roleRepo.existsByRoleNameAndAccountTypeAndSystemRole(
-                request.getRoleName(), role.getAccountType(), true)
-                : roleRepo.existsByRoleNameAndAccountTypeAndOwner(
-                request.getRoleName(), role.getAccountType(), user);
-
-        if (!role.getRoleName().equals(request.getRoleName()) && duplicate) {
-            throw new ResourceAlreadyExistsException("Role already exists" );
+        if (role.isSystemRole()) {
+            throw new AccessDeniedException(
+                    "System roles cannot be modified"
+            );
         }
 
-        // Validate permissions
+        AccountType accountType = role.getAccountType();
+
+        // Duplicate name validation
+        boolean duplicate = roleRepo.existsByRoleNameAndAccountTypeAndOwner(
+                request.getRoleName(), accountType, role.getOwner()
+        );
+
+        if (!role.getRoleName().equals(request.getRoleName()) && duplicate) {
+            throw new ResourceAlreadyExistsException("Role already exists");
+        }
+
+        // Fetch permissions
         Set<Permissions> permissions = new HashSet<>(
                 permissionsRepo.findAllById(request.getPermissionIds())
         );
 
         if (permissions.size() != request.getPermissionIds().size()) {
-            throw new ResourceNotFoundException("One or more permissions do not exist" );
+            throw new ResourceNotFoundException(
+                    "One or more permissions do not exist"
+            );
+        }
+
+        // Validate account-type eligibility
+        boolean hasInvalidPermissions = permissions.stream()
+                .anyMatch(permission ->
+                        !permission.getAllowedAccountTypes()
+                                .contains(accountType)
+                );
+
+        if (hasInvalidPermissions) {
+            throw new AccessDeniedException(
+                    "One or more permissions are unavailable for this account type"
+            );
+        }
+
+        // Prevent privilege escalation for non-super admins
+        if (!isSuperAdmin) {
+            Set<Permissions> userPermissions =
+                    user.getRole().getPermissions();
+
+            if (!userPermissions.containsAll(permissions)) {
+                throw new AccessDeniedException(
+                        "You cannot assign permissions you do not possess"
+                );
+            }
         }
 
         role.setRoleName(request.getRoleName());
@@ -228,7 +286,7 @@ public class RoleService {
     public void updateRoleStatus(Long id, long statusCode, Users user) {
 
         Roles role = roleRepo.findById(id)
-                .orElseThrow(() -> new ResourceNotFoundException("Role not found" ));
+                .orElseThrow(() -> new ResourceNotFoundException("Role not found"));
 
         validateRoleAccess(user, role);
 
@@ -246,20 +304,28 @@ public class RoleService {
                 user.getRole().getRoleName()
         );
 
-        // Protect Super Admin role
+        // Protect Super Admin system role
         if ("SUPER_ADMIN".equals(role.getRoleName())) {
-            throw new AccessDeniedException("Super Admin role cannot be modified" );
+            throw new AccessDeniedException(
+                    "Super Admin role cannot be modified"
+            );
         }
 
-        if (isSuperAdmin) {
-            if (!role.isSystemRole()) {
-                throw new AccessDeniedException("You cannot modify custom roles" );
-            }
-        } else {
-            if (role.isSystemRole()
-                    || !Objects.equals(role.getOwner().getId(), user.getId())) {
-                throw new AccessDeniedException("You cannot modify this role" );
-            }
+        // System roles cannot be modified
+        if (role.isSystemRole()) {
+            throw new AccessDeniedException(
+                    "System roles cannot be modified"
+            );
+        }
+
+        // Custom roles can only be modified by their owners
+        if (!Objects.equals(
+                role.getOwner().getId(),
+                user.getId()
+        )) {
+            throw new AccessDeniedException(
+                    "You cannot modify this role"
+            );
         }
 
         return isSuperAdmin;

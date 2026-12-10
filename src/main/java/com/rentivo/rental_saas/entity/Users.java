@@ -11,7 +11,7 @@ import org.hibernate.annotations.UpdateTimestamp;
 import java.time.LocalDateTime;
 
 @Entity
-@Table(name = "users" )
+@Table(name = "users")
 @Getter
 @Setter
 @NoArgsConstructor
@@ -42,6 +42,10 @@ public class Users {
     private Roles role;
 
     private Long agencyId;
+    private Long landlordId;
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "created_by")
+    private Users createdBy;
 
     @Enumerated(EnumType.STRING)
     @Column(nullable = false)
@@ -56,6 +60,12 @@ public class Users {
 
     @Column(nullable = false)
     private boolean acceptTerms;
+
+    private LocalDateTime termsAcceptedAt;
+    private String acceptedTermsVersion;
+
+    @Column(nullable = false)
+    private boolean mustChangePassword;
 
     @CreationTimestamp
     @Column(nullable = false, updatable = false)

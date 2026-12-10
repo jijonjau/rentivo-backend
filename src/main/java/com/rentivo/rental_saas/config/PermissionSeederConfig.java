@@ -2,12 +2,14 @@ package com.rentivo.rental_saas.config;
 
 import com.rentivo.rental_saas.entity.Permissions;
 import com.rentivo.rental_saas.repository.PermissionsRepo;
+import com.rentivo.rental_saas.utils.AccountType;
 import org.springframework.boot.CommandLineRunner;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.core.annotation.Order;
 
-import java.util.List;
+import java.util.Map;
+import java.util.Set;
 
 @Configuration
 public class PermissionSeederConfig {
@@ -16,49 +18,52 @@ public class PermissionSeederConfig {
     @Order(0)
     CommandLineRunner seedPermissions(PermissionsRepo repo) {
         return args -> {
-            List<String> permissions = List.of(
-                    "CAN_VIEW_ALL_AGENCIES",
-                    "CAN_CREATE_AGENCY",
-                    "CAN_VIEW_AGENCY",
-                    "CAN_UPDATE_AGENCY",
-                    "CAN_ENABLE_DISABLE_AGENCY",
 
-                    "CAN_VIEW_ALL_USERS",
-                    "CAN_CREATE_USER",
-                    "CAN_VIEW_USER",
-                    "CAN_UPDATE_USER",
-                    "CAN_ENABLE_DISABLE_USER",
+            Map<String, Set<AccountType>> permissions = Map.ofEntries(
 
-                    "CAN_VIEW_ALL_PROPERTIES",
-                    "CAN_CREATE_PROPERTY",
-                    "CAN_VIEW_PROPERTY",
-                    "CAN_UPDATE_PROPERTY",
-                    "CAN_ENABLE_DISABLE_PROPERTY",
-                    "CAN_CREATE_PROPERTY_IMAGE",
-                    "CAN_DELETE_PROPERTY_IMAGE",
-                    "CAN_UPDATE_PROPERTY_PRIMARY_IMAGE",
+                    // Agency management
+                    Map.entry("CAN_CREATE_AGENCY", Set.of(AccountType.AGENCY)),
+                    Map.entry("CAN_VIEW_AGENCY", Set.of(AccountType.PLATFORM, AccountType.AGENCY)),
+                    Map.entry("CAN_UPDATE_AGENCY", Set.of(AccountType.AGENCY)),
+                    Map.entry("CAN_ENABLE_DISABLE_AGENCY", Set.of(AccountType.PLATFORM, AccountType.AGENCY)),
 
-                    "CAN_VIEW_ALL_ROLES",
-                    "CAN_CREATE_ROLE",
-                    "CAN_VIEW_ROLE",
-                    "CAN_UPDATE_ROLE",
-                    "CAN_ENABLE_DISABLE_ROLE",
+                    // User management
+                    Map.entry("CAN_CREATE_USER", Set.of(AccountType.PLATFORM, AccountType.AGENCY, AccountType.LANDLORD)),
+                    Map.entry("CAN_VIEW_USER", Set.of(AccountType.PLATFORM, AccountType.AGENCY, AccountType.LANDLORD)),
+                    Map.entry("CAN_UPDATE_USER", Set.of(AccountType.PLATFORM, AccountType.AGENCY, AccountType.LANDLORD)),
+                    Map.entry("CAN_ENABLE_DISABLE_USER", Set.of(AccountType.PLATFORM, AccountType.AGENCY, AccountType.LANDLORD)),
 
-                    "CAN_VIEW_PAYMENTS",
+                    // Property management
+                    Map.entry("CAN_CREATE_PROPERTY", Set.of(AccountType.AGENCY, AccountType.LANDLORD)),
+                    Map.entry("CAN_VIEW_PROPERTY", Set.of(AccountType.PLATFORM, AccountType.AGENCY, AccountType.LANDLORD, AccountType.TENANT)),
+                    Map.entry("CAN_UPDATE_PROPERTY", Set.of(AccountType.AGENCY, AccountType.LANDLORD)),
+                    Map.entry("CAN_ENABLE_DISABLE_PROPERTY", Set.of(AccountType.AGENCY, AccountType.LANDLORD)),
+                    Map.entry("CAN_CREATE_PROPERTY_IMAGE", Set.of(AccountType.AGENCY, AccountType.LANDLORD)),
+                    Map.entry("CAN_DELETE_PROPERTY_IMAGE", Set.of(AccountType.AGENCY, AccountType.LANDLORD)),
+                    Map.entry("CAN_UPDATE_PROPERTY_PRIMARY_IMAGE", Set.of(AccountType.AGENCY, AccountType.LANDLORD)),
 
-                    "CAN_VIEW_SETTINGS"
+                    // Role management
+                    Map.entry("CAN_CREATE_ROLE", Set.of(AccountType.PLATFORM, AccountType.AGENCY, AccountType.LANDLORD)),
+                    Map.entry("CAN_VIEW_ROLE", Set.of(AccountType.PLATFORM, AccountType.AGENCY, AccountType.LANDLORD)),
+                    Map.entry("CAN_UPDATE_ROLE", Set.of(AccountType.PLATFORM, AccountType.AGENCY, AccountType.LANDLORD)),
+                    Map.entry("CAN_ENABLE_DISABLE_ROLE", Set.of(AccountType.PLATFORM, AccountType.AGENCY, AccountType.LANDLORD)),
+
+                    // Payments
+                    Map.entry("CAN_VIEW_PAYMENTS", Set.of(AccountType.PLATFORM, AccountType.LANDLORD, AccountType.TENANT)),
+
+                    // Settings
+                    Map.entry("CAN_VIEW_SETTINGS", Set.of(AccountType.PLATFORM, AccountType.AGENCY, AccountType.LANDLORD))
             );
 
-            List<Permissions> newPermissions = permissions.stream()
-                    .filter(name -> !repo.existsByPermissionName(name))
-                    .map(name -> {
-                        Permissions permission = new Permissions();
-                        permission.setPermissionName(name);
-                        return permission;
-                    })
-                    .toList();
+            permissions.forEach((name, accountTypes) -> {
+                Permissions permission = repo.findByPermissionName(name)
+                        .orElseGet(Permissions::new);
 
-            repo.saveAll(newPermissions);
+                permission.setPermissionName(name);
+                permission.setAllowedAccountTypes(accountTypes);
+
+                repo.save(permission);
+            });
         };
     }
 }

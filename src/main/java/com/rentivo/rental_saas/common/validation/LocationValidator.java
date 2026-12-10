@@ -20,11 +20,11 @@ public class LocationValidator {
 
         Counties county = countiesRepo.findById(countyId)
                 .orElseThrow(() ->
-                        new ResourceNotFoundException("County not found" ));
+                        new ResourceNotFoundException("County not found"));
 
         SubCounties subCounty = subCountiesRepo.findById(subCountyId)
                 .orElseThrow(() ->
-                        new ResourceNotFoundException("Sub-county not found" ));
+                        new ResourceNotFoundException("Sub-county not found"));
 
         if (!subCounty.getCounty().getId().equals(county.getId())) {
             throw new BadRequestException(

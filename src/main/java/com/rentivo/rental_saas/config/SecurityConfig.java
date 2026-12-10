@@ -30,7 +30,7 @@ public class SecurityConfig {
     private final JwtAuthenticationFilter jwtAuthenticationFilter;
     private final CsrfCookieFilter csrfCookieFilter;
 
-    @Value("${rentivo.cors.allowed-origins}" )
+    @Value("${rentivo.cors.allowed-origins}")
     private List<String> allowedOrigins;
 
     @Bean
@@ -46,7 +46,7 @@ public class SecurityConfig {
         configuration.setAllowedMethods(List.of(
                 "GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"
         ));
-        configuration.setAllowedHeaders(List.of("*" ));
+        configuration.setAllowedHeaders(List.of("*"));
         configuration.setAllowCredentials(true);
 
         UrlBasedCorsConfigurationSource source =
@@ -70,6 +70,7 @@ public class SecurityConfig {
                                 "/api/v1/auth/login",
                                 "/api/v1/auth/register",
                                 "/api/v1/auth/forgot-password",
+                                "/api/v1/auth/change-password-required",
                                 "/api/v1/auth/verify-otp",
                                 "/api/v1/auth/resend-otp",
                                 "/api/v1/properties/public",
@@ -80,10 +81,10 @@ public class SecurityConfig {
 //                .csrf(AbstractHttpConfigurer::disable)
                 .authorizeHttpRequests(auth -> auth
                         .dispatcherTypeMatchers(DispatcherType.ERROR).permitAll()
-                        .requestMatchers("/error" ).permitAll()
+                        .requestMatchers("/error").permitAll()
 
                         // Allow CORS preflight requests
-                        .requestMatchers(HttpMethod.OPTIONS, "/**" ).permitAll()
+                        .requestMatchers(HttpMethod.OPTIONS, "/**").permitAll()
 
                         // Public endpoints
                         .requestMatchers(
@@ -97,8 +98,8 @@ public class SecurityConfig {
                         ).permitAll()
 
                         // Refresh token only
-                        .requestMatchers("/api/v1/auth/refresh" )
-                        .hasAuthority("REFRESH" )
+                        .requestMatchers("/api/v1/auth/refresh")
+                        .hasAuthority("REFRESH")
 
                         // OTP token only
                         .requestMatchers(
@@ -111,63 +112,81 @@ public class SecurityConfig {
                         )
 
                         // Password reset token only
-                        .requestMatchers("/api/v1/auth/reset-password" )
-                        .hasAuthority("PASSWORD_RESET" )
+                        .requestMatchers("/api/v1/auth/reset-password")
+                        .hasAuthority("PASSWORD_RESET")
+
+
+                        // Password change required token only
+                        .requestMatchers("/api/v1/auth/change-password-required")
+                        .hasAuthority("MUST_CHANGE_PASSWORD")
 
                         // Role CRUD APIs
-                        .requestMatchers(HttpMethod.GET, "/api/v1/roles/**" )
-                        .hasAuthority("CAN_VIEW_ROLE" )
+                        .requestMatchers(HttpMethod.GET, "/api/v1/auth/roles/**")
+                        .hasAuthority("CAN_VIEW_ROLE")
 
-                        .requestMatchers(HttpMethod.POST, "/api/v1/roles" )
-                        .hasAuthority("CAN_CREATE_ROLE" )
-
-                        .requestMatchers(
-                                HttpMethod.PUT, "/api/v1/roles/**"
-                        ).hasAuthority("CAN_UPDATE_ROLE" )
+                        .requestMatchers(HttpMethod.POST, "/api/v1/auth/roles")
+                        .hasAuthority("CAN_CREATE_ROLE")
 
                         .requestMatchers(
-                                HttpMethod.PATCH, "/api/v1/roles/*/status"
-                        ).hasAuthority("CAN_ENABLE_DISABLE_ROLE" )
+                                HttpMethod.PUT, "/api/v1/auth/roles/**"
+                        ).hasAuthority("CAN_UPDATE_ROLE")
+
+                        .requestMatchers(
+                                HttpMethod.PATCH, "/api/v1/auth/roles/*/status"
+                        ).hasAuthority("CAN_ENABLE_DISABLE_ROLE")
 
                         // Agencies CRUD APIs
-                        .requestMatchers(HttpMethod.GET, "/api/v1/agencies/**" )
-                        .hasAuthority("CAN_VIEW_AGENCY" )
+                        .requestMatchers(HttpMethod.GET, "/api/v1/agencies/**")
+                        .hasAuthority("CAN_VIEW_AGENCY")
 
-                        .requestMatchers(HttpMethod.POST, "/api/v1/agencies/**" )
-                        .hasAuthority("CAN_CREATE_AGENCY" )
+                        .requestMatchers(HttpMethod.POST, "/api/v1/agencies/**")
+                        .hasAuthority("CAN_CREATE_AGENCY")
 
                         .requestMatchers(
                                 HttpMethod.PATCH, "/api/v1/agencies/*/status"
-                        ).hasAuthority("CAN_ENABLE_DISABLE_AGENCY" )
+                        ).hasAuthority("CAN_ENABLE_DISABLE_AGENCY")
 
                         // Properties CRUD APIs
-                        .requestMatchers(HttpMethod.GET, "/api/v1/properties/**" )
-                        .hasAuthority("CAN_VIEW_PROPERTY" )
+                        .requestMatchers(HttpMethod.GET, "/api/v1/properties/**")
+                        .hasAnyAuthority("CAN_VIEW_PROPERTY", "CAN_VIEW_ALL_PROPERTIES")
 
-                        .requestMatchers(HttpMethod.GET, "/api/v1/properties/platform" )
-                        .hasAuthority("CAN_VIEW_ALL_PROPERTIES" )
+                        .requestMatchers(HttpMethod.POST, "/api/v1/properties/**")
+                        .hasAuthority("CAN_CREATE_PROPERTY")
 
-                        .requestMatchers(HttpMethod.POST, "/api/v1/properties/**" )
-                        .hasAuthority("CAN_CREATE_PROPERTY" )
-
-                        .requestMatchers(HttpMethod.PUT, "/api/v1/properties/**" )
-                        .hasAuthority("CAN_UPDATE_PROPERTY" )
+                        .requestMatchers(HttpMethod.PUT, "/api/v1/properties/**")
+                        .hasAuthority("CAN_UPDATE_PROPERTY")
 
                         .requestMatchers(
                                 HttpMethod.PATCH, "/api/v1/properties/*/status"
-                        ).hasAuthority("CAN_ENABLE_DISABLE_PROPERTY" )
+                        ).hasAuthority("CAN_ENABLE_DISABLE_PROPERTY")
 
-                        .requestMatchers(HttpMethod.POST, "/api/v1/properties/{propertyId}/images/**" )
-                        .hasAuthority("CAN_CREATE_PROPERTY_IMAGE" )
+                        .requestMatchers(HttpMethod.POST, "/api/v1/properties/{propertyId}/images/**")
+                        .hasAuthority("CAN_CREATE_PROPERTY_IMAGE")
 
-                        .requestMatchers(HttpMethod.DELETE, "/api/v1/properties/images/**" )
-                        .hasAuthority("CAN_DELETE_PROPERTY_IMAGE" )
+                        .requestMatchers(HttpMethod.DELETE, "/api/v1/properties/images/**")
+                        .hasAuthority("CAN_DELETE_PROPERTY_IMAGE")
 
-                        .requestMatchers(HttpMethod.PATCH, "/api/v1/properties/images/**" )
-                        .hasAuthority("CAN_UPDATE_PROPERTY_PRIMARY_IMAGE" )
+                        .requestMatchers(HttpMethod.PATCH, "/api/v1/properties/images/**")
+                        .hasAuthority("CAN_UPDATE_PROPERTY_PRIMARY_IMAGE")
+
+                        // Users CRUD APIs
+                        .requestMatchers(HttpMethod.GET, "/api/v1/users/**")
+                        .hasAuthority("CAN_VIEW_USER")
+
+                        .requestMatchers(HttpMethod.POST, "/api/v1/users")
+                        .hasAuthority("CAN_CREATE_USER")
+
+                        .requestMatchers(
+                                HttpMethod.PUT, "/api/v1/users/**"
+                        ).hasAuthority("CAN_UPDATE_USER")
+
+                        .requestMatchers(
+                                HttpMethod.PATCH, "/api/v1/users/*/status"
+                        ).hasAuthority("CAN_ENABLE_DISABLE_USER")
+
 
                         // Remaining endpoints require ACCESS
-                        .anyRequest().hasAuthority("ACCESS" )
+                        .anyRequest().hasAuthority("ACCESS")
                 )
 
                 .addFilterAfter(

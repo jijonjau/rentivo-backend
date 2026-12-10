@@ -35,10 +35,10 @@ public class OtpService {
     private final RefreshTokenService refreshTokenService;
 //    private final NotificationService notificationService;
 
-    @Value("${rentivo.otp.expiry}" )
+    @Value("${rentivo.otp.expiry}")
     private long otpExpiry;
 
-    @Value("${rentivo.otp.max-attempts}" )
+    @Value("${rentivo.otp.max-attempts}")
     private int maxAttempts;
 
     public void generateOtp(Long userId, OtpEventType eventType) {
@@ -74,29 +74,29 @@ public class OtpService {
     ) {
         Otps otpSent = otpRepository
                 .findTopByUserIdAndEventTypeOrderByCreatedAtDesc(userId, expectedEventType)
-                .orElseThrow(() -> new InvalidOtpException("Invalid OTP" ));
+                .orElseThrow(() -> new InvalidOtpException("Invalid OTP"));
 
         if (otpSent.isVerified()) {
-            throw new InvalidOtpException("OTP already verified" );
+            throw new InvalidOtpException("OTP already verified");
         }
 
         if (LocalDateTime.now().isAfter(otpSent.getExpiresAt())) {
-            throw new InvalidOtpException("OTP has expired" );
+            throw new InvalidOtpException("OTP has expired");
         }
 
         if (otpSent.getAttempts() >= maxAttempts) {
-            throw new InvalidOtpException("Too many attempts" );
+            throw new InvalidOtpException("Too many attempts");
         }
 
         otpSent.setAttempts(otpSent.getAttempts() + 1);
 
         if (!passwordEncoder.matches(otp, otpSent.getOtpHash())) {
             otpRepository.saveAndFlush(otpSent);
-            throw new InvalidOtpException("Invalid OTP" );
+            throw new InvalidOtpException("Invalid OTP");
         }
 
         Users user = userRepository.findByIdWithRoleAndPermissions(userId)
-                .orElseThrow(() -> new ResourceNotFoundException("User not found" ));
+                .orElseThrow(() -> new ResourceNotFoundException("User not found"));
 
         Set<String> permissions = user.getRole()
                 .getPermissions()
@@ -129,10 +129,23 @@ public class OtpService {
             }
 
             case LOGIN -> {
-                if (user.getStatus() != EntityStatus.ACTIVE || !user.isVerified()) {
-                    throw new AccountDisabledException("Account is disabled or unverified" );
+                if (user.getStatus() == EntityStatus.DISABLED || user.getStatus() == EntityStatus.SUSPENDED) {
+                    throw new AccountDisabledException("Account is disabled or unverified");
                 }
 
+                if (user.isMustChangePassword()) {
+                    String mustChangePasswordToken =
+                            jwtService.generateMustChangePasswordToken(userId);
+
+                    response.setMustChangePasswordToken(mustChangePasswordToken);
+                    response.setExpiresIn(
+                            jwtService.getMustChangePasswordTokenExpirationTime()
+                    );
+
+                    break;
+                }
+
+                // Normal login
                 String accessToken = jwtService.generateAccessToken(
                         user.getEmail(), user.getRole().getRoleName(), permissions
                 );

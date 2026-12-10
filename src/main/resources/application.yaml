@@ -63,6 +63,7 @@ security:
     refresh-token-expiration: 604800000   # 7 days
     otp-token-expiration: 300000   # 5 minutes
     password-reset-token-expiration: 300000   # 5 minutes
+    must-change-password-token-expiration: 300000 # 5 minutes
 
   cookie:
     secure: ${COOKIE_SECURE:true} # local dev set to false, in prod = true
@@ -86,6 +87,7 @@ rentivo:
       register-otp: register.otp.queue
       login-otp: login.otp.queue
       reset-password-otp: reset.password.otp.queue
+      account-created: account.created.queue
 
   otp:
     expiry: 180000
@@ -132,6 +134,12 @@ app:
       # Cleanup
       cleanup-interval-ms: 3600000 # Every hour
       cleanup-after-hours: 24
+
+  terms:
+    version: 1.0
+
+  privacy:
+    version: 1.0
 
   data-import:
     enabled: false

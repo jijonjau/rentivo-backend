@@ -49,9 +49,9 @@ public class PropertyService {
     private final FileStorageService fileStorageService;
     private final FileStorageProperties properties;
     private final LocationValidator locationValidator;
-    @Value("${app.file.upload.property-image-url}" )
+    @Value("${app.file.upload.property-image-url}")
     private String propertyImageUrl;
-    @Value("${app.file.upload.max-images}" )
+    @Value("${app.file.upload.max-images}")
     private Integer maxImages;
 
     // CREATE PROPERTY
@@ -72,7 +72,7 @@ public class PropertyService {
         long imageCount = propertyImagesRepo.countByProperty_Id(property.getId());
 
         if (imageCount >= maxImages) {
-            throw new BadRequestException("Maximum of 5 property images allowed." );
+            throw new BadRequestException("Maximum of 5 property images allowed.");
         }
 
         property.setPropertyName(request.getPropertyName());
@@ -114,14 +114,17 @@ public class PropertyService {
 
     // FETCH SINGLE PROPERTY - OWNER
     @Transactional(readOnly = true)
-    public FetchPropertyResponse fetchProperty(Long propertyId, Users user) {
+    public FetchPropertyResponse fetchProperty(
+            Long propertyId,
+            Users user) {
 
         Properties property = getProperty(propertyId);
 
-        validatePropertyOwnership(property, user);
+        validatePropertyAccess(property, user);
 
         List<PropertyImageResponse> images =
-                propertyImagesRepo.findByPropertyIdOrderByPrimaryImageDesc(propertyId)
+                propertyImagesRepo
+                        .findByPropertyIdOrderByPrimaryImageDesc(propertyId)
                         .stream()
                         .map(this::mapToPropertyImageResponse)
                         .toList();
@@ -169,7 +172,7 @@ public class PropertyService {
                         EntityStatus.ACTIVE
                 )
                 .orElseThrow(() ->
-                        new ResourceNotFoundException("Property not found" ));
+                        new ResourceNotFoundException("Property not found"));
 
         List<PropertyImageResponse> images =
                 propertyImagesRepo.findByPropertyIdOrderByPrimaryImageDesc(propertyId)
@@ -180,57 +183,50 @@ public class PropertyService {
         return mapToFetchPropertyResponse(property, images);
     }
 
-    // ADMIN - FETCH ALL PROPERTIES
+    // FETCH ALL PROPERTIES
     @Transactional(readOnly = true)
-    public PageResponseDto<FetchPropertyResponse> fetchAllProperties(
+    public PageResponseDto<FetchPropertyResponse> fetchProperties(
             ListingStatus listingStatus,
             PropertyType propertyType,
             String county,
             Pageable pageable,
             Users user) {
 
-        validateSuperAdmin(user);
+        Page<Properties> propertyPage;
 
-        Page<Properties> propertyPage = propertyRepo.findAllWithFilters(
-                listingStatus,
-                propertyType,
-                county,
-                pageable
-        );
+        if ("SUPER_ADMIN".equals(user.getRole().getRoleName())) {
 
-        Map<Long, List<PropertyImageResponse>> imagesMap =
-                fetchPropertyImagesMap(propertyPage);
+            propertyPage = propertyRepo.findAllWithFilters(
+                    listingStatus,
+                    propertyType,
+                    county,
+                    pageable
+            );
 
-        Page<FetchPropertyResponse> mappedProperties =
-                propertyPage.map(property ->
-                        mapToFetchPropertyResponse(
-                                property,
-                                imagesMap.getOrDefault(property.getId(), List.of())
-                        )
+        } else {
+
+            propertyPage = switch (user.getAccountType()) {
+                case AGENCY -> {
+                    if (user.getAgencyId() == null) {
+                        throw new ResourceNotFoundException(
+                                "Agency profile not found"
+                        );
+                    }
+
+                    yield propertyRepo.findByAgencyId(
+                            user.getAgencyId(), pageable
+                    );
+                }
+
+                case LANDLORD -> propertyRepo.findByLandlordId(
+                        user.getId(), pageable
                 );
 
-        return PageResponseMapper.toPageResponse(mappedProperties);
-    }
-
-    // OWNER - FETCH MY PROPERTIES
-    @Transactional(readOnly = true)
-    public PageResponseDto<FetchPropertyResponse> fetchMyProperties(
-            Pageable pageable,
-            Users user) {
-
-        Page<Properties> propertyPage = switch (user.getAccountType()) {
-            case AGENCY -> {
-                if (user.getAgencyId() == null) {
-                    throw new ResourceNotFoundException("Agency profile not found" );
-                }
-                yield propertyRepo.findByAgencyId(user.getAgencyId(), pageable);
-            }
-
-            case LANDLORD -> propertyRepo.findByLandlordId(user.getId(), pageable);
-
-            default -> throw new AccessDeniedException(
-                    "You are not authorized to access these properties" );
-        };
+                default -> throw new AccessDeniedException(
+                        "You are not authorized to access these properties"
+                );
+            };
+        }
 
         Map<Long, List<PropertyImageResponse>> imagesMap =
                 fetchPropertyImagesMap(propertyPage);
@@ -255,7 +251,7 @@ public class PropertyService {
 
         Properties property = propertyRepo.findById(propertyId)
                 .orElseThrow(() ->
-                        new ResourceNotFoundException("Property not found" ));
+                        new ResourceNotFoundException("Property not found"));
 
         validatePropertyOwnership(property, user);
 
@@ -282,7 +278,7 @@ public class PropertyService {
 
         PropertyImages propertyImage = propertyImagesRepo.findById(imageId)
                 .orElseThrow(() ->
-                        new ResourceNotFoundException("Image not found" ));
+                        new ResourceNotFoundException("Image not found"));
 
         Path uploadDirectory = Paths.get(
                 properties.getPropertyImagesPath()
@@ -294,7 +290,7 @@ public class PropertyService {
 
         // Prevent path traversal / serving files outside upload directory
         if (!imagePath.startsWith(uploadDirectory)) {
-            throw new AccessDeniedException("Invalid image path" );
+            throw new AccessDeniedException("Invalid image path");
         }
 
         Resource resource = new FileSystemResource(imagePath);
@@ -302,7 +298,7 @@ public class PropertyService {
         if (!resource.exists() || !resource.isReadable()
                 || !Files.isRegularFile(imagePath)) {
 
-            throw new ResourceNotFoundException("Image file not found" );
+            throw new ResourceNotFoundException("Image file not found");
         }
 
         return resource;
@@ -317,13 +313,13 @@ public class PropertyService {
 
         Properties property = propertyRepo.findById(propertyId)
                 .orElseThrow(() ->
-                        new ResourceNotFoundException("Property not found" ));
+                        new ResourceNotFoundException("Property not found"));
 
         // Verify that the logged-in user has access to this property.
         validatePropertyOwnership(property, user);
 
         if (images == null || images.isEmpty()) {
-            throw new BadRequestException("Please select at least one image." );
+            throw new BadRequestException("Please select at least one image.");
         }
 
         long currentCount = propertyImagesRepo.countByProperty_Id(propertyId);
@@ -331,7 +327,7 @@ public class PropertyService {
         if (currentCount + images.size() > properties.getMaxImages()) {
             throw new BadRequestException(
                     "Maximum of " + properties.getMaxImages()
-                            + " property images allowed." );
+                            + " property images allowed.");
         }
 
         List<String> uploadedFiles = new ArrayList<>();
@@ -364,7 +360,7 @@ public class PropertyService {
 
         PropertyImages propertyImage = propertyImagesRepo.findById(imageId)
                 .orElseThrow(() ->
-                        new ResourceNotFoundException("Image not found" ));
+                        new ResourceNotFoundException("Image not found"));
 
         Properties property = propertyImage.getProperty();
 
@@ -375,7 +371,7 @@ public class PropertyService {
 
         if (propertyImage.isPrimaryImage() && imageCount > 1) {
             throw new BadRequestException(
-                    "Set another image as primary before deleting this image." );
+                    "Set another image as primary before deleting this image.");
         }
 
         String imagePath = propertyImage.getImageUrl();
@@ -392,7 +388,7 @@ public class PropertyService {
 
         PropertyImages selectedImage = propertyImagesRepo.findById(imageId)
                 .orElseThrow(() ->
-                        new ResourceNotFoundException("Image not found" ));
+                        new ResourceNotFoundException("Image not found"));
 
         Properties property = selectedImage.getProperty();
 
@@ -417,12 +413,12 @@ public class PropertyService {
 
             if (user.getAgencyId() == null) {
                 throw new ResourceNotFoundException(
-                        "Create your agency profile first" );
+                        "Create your agency profile first");
             }
 
             Agencies agency = agencyRepo.findById(user.getAgencyId())
                     .orElseThrow(() ->
-                            new ResourceNotFoundException("Agency not found" ));
+                            new ResourceNotFoundException("Agency not found"));
 
             property.setAgency(agency);
 
@@ -432,7 +428,7 @@ public class PropertyService {
 
         } else {
 
-            throw new AccessDeniedException("You cannot create properties" );
+            throw new AccessDeniedException("You cannot create properties");
         }
     }
 
@@ -440,14 +436,14 @@ public class PropertyService {
 
         return propertyRepo.findById(propertyId)
                 .orElseThrow(() ->
-                        new ResourceNotFoundException("Property not found" ));
+                        new ResourceNotFoundException("Property not found"));
     }
 
     private void validatePropertyOwnership(Properties property, Users user) {
 
         if (!isPropertyOwner(property, user)) {
             throw new AccessDeniedException(
-                    "You cannot access this property" );
+                    "You cannot access this property");
         }
     }
 
@@ -467,12 +463,25 @@ public class PropertyService {
         };
     }
 
-    private void validateSuperAdmin(Users user) {
+    private void validatePropertyAccess(
+            Properties property,
+            Users user) {
 
-        if (!"SUPER_ADMIN".equals(user.getRole().getRoleName())) {
-            throw new AccessDeniedException(
-                    "Only super admins can perform this action" );
+        if (isSuperAdmin(user)) {
+            return;
         }
+
+        if (!isPropertyOwner(property, user)) {
+            throw new AccessDeniedException(
+                    "You cannot access this property"
+            );
+        }
+    }
+
+    private boolean isSuperAdmin(Users user) {
+        return "SUPER_ADMIN".equals(
+                user.getRole().getRoleName()
+        );
     }
 
     private Map<Long, List<PropertyImageResponse>> fetchPropertyImagesMap(
@@ -519,7 +528,6 @@ public class PropertyService {
                 .county(property.getCounty())
                 .subCounty(property.getSubCounty())
                 .street(property.getStreet())
-                .county(property.getCounty())
                 .description(property.getDescription())
                 .totalUnits(property.getTotalUnits())
                 .occupiedUnits(property.getOccupiedUnits())

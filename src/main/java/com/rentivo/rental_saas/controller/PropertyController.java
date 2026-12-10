@@ -23,7 +23,7 @@ import org.springframework.web.multipart.MultipartFile;
 import java.util.List;
 
 @RestController
-@RequestMapping("/api/v1/properties" )
+@RequestMapping("/api/v1/properties")
 @AllArgsConstructor
 public class PropertyController {
 
@@ -32,9 +32,8 @@ public class PropertyController {
 
     @PostMapping(consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
     public ResponseEntity<?> createProperty(
-            @Valid @RequestPart("property" ) CreatePropertyRequest request,
-//            @RequestPart("images") List<MultipartFile> images,
-            @RequestPart("image" ) MultipartFile image,
+            @Valid @RequestPart("property") CreatePropertyRequest request,
+            @RequestPart("image") MultipartFile image,
             Authentication authentication) throws BadRequestException {
 
         Users user = (Users) authentication.getPrincipal();
@@ -46,7 +45,7 @@ public class PropertyController {
         );
     }
 
-    @GetMapping("/{propertyId}" )
+    @GetMapping("/{propertyId}")
     public ResponseEntity<?> fetchProperty(
             @PathVariable Long propertyId,
             Authentication authentication) {
@@ -61,12 +60,12 @@ public class PropertyController {
         );
     }
 
-    @GetMapping("/public" )
+    @GetMapping("/public")
     public ResponseEntity<?> browseProperties(
             @RequestParam(required = false) Integer propertyType,
             @RequestParam(required = false) String county,
-            @RequestParam(defaultValue = "0" ) int pageNumber,
-            @RequestParam(defaultValue = "10" ) int size
+            @RequestParam(defaultValue = "0") int pageNumber,
+            @RequestParam(defaultValue = "10") int size
     ) {
 
         PropertyType type = propertyType != null
@@ -82,7 +81,7 @@ public class PropertyController {
         ));
     }
 
-    @GetMapping("/public/{propertyId}" )
+    @GetMapping("/public/{propertyId}")
     public ResponseEntity<?> fetchPublicProperty(
             @PathVariable Long propertyId) {
 
@@ -96,13 +95,13 @@ public class PropertyController {
         ));
     }
 
-    @GetMapping("/platform" )
-    public ResponseEntity<?> fetchAllProperties(
+    @GetMapping
+    public ResponseEntity<?> fetchProperties(
             @RequestParam(required = false) Integer listingStatus,
             @RequestParam(required = false) Integer propertyType,
             @RequestParam(required = false) String county,
-            @RequestParam(defaultValue = "0" ) int pageNumber,
-            @RequestParam(defaultValue = "10" ) int size,
+            @RequestParam(defaultValue = "0") int pageNumber,
+            @RequestParam(defaultValue = "10") int size,
             Authentication authentication
     ) {
 
@@ -118,35 +117,22 @@ public class PropertyController {
 
         PageRequest pageRequest = PageRequest.of(pageNumber, size);
 
-        return ResponseEntity.ok(ApiResponse.success(
-                200,
-                "Properties fetched successfully",
-                propertyService.fetchAllProperties(
-                        status, type, county, pageRequest, user
-                )
-        ));
-    }
-
-    @GetMapping("/my-properties" )
-    public ResponseEntity<?> fetchMyProperties(
-            @RequestParam(defaultValue = "0" ) int pageNumber,
-            @RequestParam(defaultValue = "10" ) int size,
-            Authentication authentication) {
-
-        Users user = (Users) authentication.getPrincipal();
-
-        PageRequest pageRequest = PageRequest.of(pageNumber, size);
-
         return ResponseEntity.ok(
                 ApiResponse.success(
                         200,
                         "Properties fetched successfully",
-                        propertyService.fetchMyProperties(pageRequest, user)
+                        propertyService.fetchProperties(
+                                status,
+                                type,
+                                county,
+                                pageRequest,
+                                user
+                        )
                 )
         );
     }
 
-    @PutMapping("/{propertyId}" )
+    @PutMapping("/{propertyId}")
     public ResponseEntity<?> updateProperty(
             @PathVariable Long propertyId,
             @Valid @RequestBody CreatePropertyRequest request,
@@ -165,7 +151,7 @@ public class PropertyController {
         );
     }
 
-    @GetMapping("/public/images/{imageId}" )
+    @GetMapping("/public/images/{imageId}")
     public ResponseEntity<Resource> fetchPropertyImage(
             @PathVariable Long imageId) {
 
@@ -183,7 +169,7 @@ public class PropertyController {
     )
     public ResponseEntity<?> addPropertyImages(
             @PathVariable Long propertyId,
-            @RequestPart("images" ) List<MultipartFile> images,
+            @RequestPart("images") List<MultipartFile> images,
             Authentication authentication) throws BadRequestException {
 
         Users user = (Users) authentication.getPrincipal();
@@ -199,7 +185,7 @@ public class PropertyController {
         );
     }
 
-    @DeleteMapping("/images/{imageId}" )
+    @DeleteMapping("/images/{imageId}")
     public ResponseEntity<?> deletePropertyImage(
             @PathVariable Long imageId,
             Authentication authentication) throws BadRequestException {
@@ -213,7 +199,7 @@ public class PropertyController {
         );
     }
 
-    @PatchMapping("/images/{imageId}/primary" )
+    @PatchMapping("/images/{imageId}/primary")
     public ResponseEntity<?> setPrimaryImage(
             @PathVariable Long imageId,
             Authentication authentication) {

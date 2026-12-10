@@ -16,6 +16,7 @@ import com.rentivo.rental_saas.utils.EntityStatus;
 import jakarta.servlet.http.HttpServletResponse;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
+import org.apache.coyote.BadRequestException;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
@@ -24,7 +25,7 @@ import org.springframework.security.core.Authentication;
 import org.springframework.web.bind.annotation.*;
 
 @RestController
-@RequestMapping("/api/v1/auth" )
+@RequestMapping("/api/v1/auth")
 @RequiredArgsConstructor
 public class AuthController {
     private final AuthService authService;
@@ -34,19 +35,19 @@ public class AuthController {
     private final RefreshTokenService refreshTokenService;
     private final JwtService jwtService;
 
-    @PostMapping("/login" )
+    @PostMapping("/login")
     public ResponseEntity<?> login(@Valid @RequestBody LoginRequest loginRequest) {
         return ResponseEntity.ok(ApiResponse.success(
                 200, "Login successful. OTP sent for verification.", authService.login(loginRequest)
         ));
     }
 
-    @PostMapping("/register" )
-    public ResponseEntity<?> register(@Valid @RequestBody CreateUserRequest createUserRequest) {
+    @PostMapping("/register")
+    public ResponseEntity<?> register(@Valid @RequestBody RegisterUserRequest createUserRequest) {
         return ResponseEntity.ok(ApiResponse.success(201, "Registration successful. OTP sent for verification.", authService.registerUser(createUserRequest)));
     }
 
-    @PostMapping("/verify-otp" )
+    @PostMapping("/verify-otp")
     public ResponseEntity<?> verifyOtp(
             @Valid @RequestBody VerifyOtpRequest verifyOtpRequest,
             Authentication authentication,
@@ -59,7 +60,7 @@ public class AuthController {
                         .iterator()
                         .next()
                         .getAuthority()
-                        .replace("_OTP", "" )
+                        .replace("_OTP", "")
         );
 
         AuthResponse authResponse = otpService.verifyOtp(
@@ -87,7 +88,7 @@ public class AuthController {
         );
     }
 
-    @PostMapping("/resend-otp" )
+    @PostMapping("/resend-otp")
     public ResponseEntity<?> resendOtp(Authentication authentication) {
 
         Long userId = (Long) authentication.getPrincipal();
@@ -98,7 +99,7 @@ public class AuthController {
                 .getAuthority();
 
         OtpEventType eventType = OtpEventType.valueOf(
-                authority.replace("_OTP", "" )
+                authority.replace("_OTP", "")
         );
 
         return ResponseEntity.ok(
@@ -110,7 +111,7 @@ public class AuthController {
         );
     }
 
-    @PostMapping("/forgot-password" )
+    @PostMapping("/forgot-password")
     public ResponseEntity<?> forgotPassword(
             @Valid @RequestBody ForgotPasswordRequest request
     ) {
@@ -125,7 +126,7 @@ public class AuthController {
         );
     }
 
-    @PostMapping("/reset-password" )
+    @PostMapping("/reset-password")
     public ResponseEntity<?> resetPassword(
             @Valid @RequestBody ResetPasswordRequest request,
             Authentication authentication,
@@ -142,7 +143,7 @@ public class AuthController {
         );
     }
 
-    @PostMapping("/change-password" )
+    @PostMapping("/change-password")
     public ResponseEntity<?> changePassword(
             @Valid @RequestBody ChangePasswordRequest request,
             Authentication authentication,
@@ -163,13 +164,42 @@ public class AuthController {
         );
     }
 
-    @PostMapping("/refresh" )
+    @PostMapping("/change-password-required")
+    public ResponseEntity<?> mustChangePassword(
+            @Valid @RequestBody ResetPasswordRequest request,
+            Authentication authentication,
+            HttpServletResponse response
+    ) throws BadRequestException {
+        Long userId = (Long) authentication.getPrincipal();
+
+        authService.mustChangePassword(userId, request.getNewPassword());
+
+        cookieService.clearAuthenticationCookies(response);
+
+        return ResponseEntity.ok(
+                ApiResponse.success(200, "Password changed successfully", null)
+        );
+    }
+
+    @PostMapping("/accept-terms")
+    public ResponseEntity<?> acceptTerms(Authentication authentication) throws BadRequestException {
+
+        Users user = (Users) authentication.getPrincipal();
+
+        authService.acceptTerms(user.getId());
+
+        return ResponseEntity.ok(
+                ApiResponse.success(200, "Terms and conditions accepted successfully", null)
+        );
+    }
+
+    @PostMapping("/refresh")
     public ResponseEntity<?> refreshToken(
             @CookieValue(name = "REFRESH_TOKEN", required = false) String refreshToken,
             HttpServletResponse response
     ) {
         if (refreshToken == null || refreshToken.isBlank()) {
-            throw new BadCredentialsException("Refresh token is missing." );
+            throw new BadCredentialsException("Refresh token is missing.");
         }
 
         RefreshTokenService.RotatedToken rotatedToken =
@@ -200,7 +230,7 @@ public class AuthController {
         );
     }
 
-    @PostMapping("/logout" )
+    @PostMapping("/logout")
     public ResponseEntity<?> logout(
             @CookieValue(name = "REFRESH_TOKEN", required = false) String refreshToken,
             HttpServletResponse response
@@ -220,7 +250,7 @@ public class AuthController {
         );
     }
 
-    @PostMapping("/roles" )
+    @PostMapping("/roles")
     public ResponseEntity<?> createRole(@Valid @RequestBody CreateRoleRequest createRoleRequest, Authentication authentication) {
         Users user = (Users) authentication.getPrincipal();
         roleService.createRole(createRoleRequest, user);
@@ -229,12 +259,12 @@ public class AuthController {
         );
     }
 
-    @GetMapping("/roles" )
+    @GetMapping("/roles")
     public ResponseEntity<?> getRoles(
             @RequestParam(required = false) Integer accountType,
             @RequestParam(required = false) Integer status,
-            @RequestParam(defaultValue = "0" ) int pageNumber,
-            @RequestParam(defaultValue = "10" ) int size,
+            @RequestParam(defaultValue = "0") int pageNumber,
+            @RequestParam(defaultValue = "10") int size,
             Authentication authentication
     ) {
         Users user = (Users) authentication.getPrincipal();
@@ -256,7 +286,7 @@ public class AuthController {
         ));
     }
 
-    @GetMapping("/roles/{id}" )
+    @GetMapping("/roles/{id}")
     public ResponseEntity<?> getRoleById(
             @PathVariable Long id,
             Authentication authentication
@@ -270,14 +300,21 @@ public class AuthController {
         ));
     }
 
-    @GetMapping("/permissions" )
-    public ResponseEntity<?> fetchPermissions() {
-        return ResponseEntity.ok(ApiResponse.success(200,
-                "Permissions fetched successfully",
-                roleService.fetchPermissions()));
+    @GetMapping("/permissions")
+    public ResponseEntity<?> fetchPermissions(Authentication authentication) {
+
+        Users user = (Users) authentication.getPrincipal();
+
+        return ResponseEntity.ok(
+                ApiResponse.success(
+                        200,
+                        "Permissions fetched successfully",
+                        roleService.fetchPermissions(user)
+                )
+        );
     }
 
-    @PutMapping("/roles/{id}" )
+    @PutMapping("/roles/{id}")
     public ResponseEntity<?> updateRole(
             @PathVariable Long id,
             @Valid @RequestBody CreateRoleRequest request,
@@ -292,10 +329,10 @@ public class AuthController {
         ));
     }
 
-    @PatchMapping("/roles/{id}/status" )
+    @PatchMapping("/roles/{id}/status")
     public ResponseEntity<?> updateRoleStatus(
             @PathVariable Long id,
-            @Valid @RequestBody long status,
+            @RequestParam long status,
             Authentication authentication
     ) {
         Users user = (Users) authentication.getPrincipal();

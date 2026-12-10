@@ -9,6 +9,7 @@ import java.util.Arrays;
 @RequiredArgsConstructor
 public enum EntityStatus {
     ACTIVE(200),
+    PENDING(302),
     DISABLED(300),
     SUSPENDED(301);
 
@@ -18,6 +19,6 @@ public enum EntityStatus {
         return Arrays.stream(values())
                 .filter(entityStatus -> entityStatus.getCode() == code)
                 .findFirst()
-                .orElseThrow(() -> new IllegalArgumentException("Invalid status" ));
+                .orElseThrow(() -> new IllegalArgumentException("Invalid status"));
     }
 }

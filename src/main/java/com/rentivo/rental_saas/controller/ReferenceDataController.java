@@ -10,13 +10,13 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
 @RestController
-@RequestMapping("/api/v1/reference-data" )
+@RequestMapping("/api/v1/reference-data")
 @AllArgsConstructor
 public class ReferenceDataController {
 
     private final ReferenceDataService referenceDataService;
 
-    @GetMapping("/account-types" )
+    @GetMapping("/account-types")
     public ResponseEntity<?> fetchAccountTypes() {
         return ResponseEntity.ok(ApiResponse.success(
                 200,
@@ -25,7 +25,7 @@ public class ReferenceDataController {
         ));
     }
 
-    @GetMapping("/property-types" )
+    @GetMapping("/property-types")
     public ResponseEntity<?> getPropertyTypes() {
         return ResponseEntity.ok(
                 ApiResponse.success(
@@ -36,7 +36,7 @@ public class ReferenceDataController {
         );
     }
 
-    @GetMapping("/listing-statuses" )
+    @GetMapping("/listing-statuses")
     public ResponseEntity<?> getListingStatuses() {
         return ResponseEntity.ok(
                 ApiResponse.success(
@@ -47,7 +47,7 @@ public class ReferenceDataController {
         );
     }
 
-    @GetMapping("/counties" )
+    @GetMapping("/counties")
     public ResponseEntity<?> fetchCounties() {
         return ResponseEntity.ok(ApiResponse.success(
                 200,
@@ -56,7 +56,7 @@ public class ReferenceDataController {
         ));
     }
 
-    @GetMapping("/counties/{countyId}/sub-counties" )
+    @GetMapping("/counties/{countyId}/sub-counties")
     public ResponseEntity<?> fetchSubCounties(
             @PathVariable Long countyId
     ) {

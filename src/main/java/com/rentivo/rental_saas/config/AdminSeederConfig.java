@@ -15,6 +15,7 @@ import org.springframework.context.annotation.Configuration;
 import org.springframework.core.annotation.Order;
 import org.springframework.security.crypto.password.PasswordEncoder;
 
+import java.time.LocalDateTime;
 import java.util.Optional;
 
 @Configuration
@@ -25,20 +26,23 @@ public class AdminSeederConfig {
     private final RolesRepo rolesRepository;
     private final PasswordEncoder passwordEncoder;
 
-    @Value("${rentivo.admin.first-name:}" )
+    @Value("${rentivo.admin.first-name:}")
     private String firstName;
 
-    @Value("${rentivo.admin.last-name:}" )
+    @Value("${rentivo.admin.last-name:}")
     private String lastName;
 
-    @Value("${rentivo.admin.email:}" )
+    @Value("${rentivo.admin.email:}")
     private String email;
 
-    @Value("${rentivo.admin.password:}" )
+    @Value("${rentivo.admin.password:}")
     private String password;
 
-    @Value("${rentivo.seeder.enabled}" )
+    @Value("${rentivo.seeder.enabled}")
     private boolean seedEnabled;
+
+    @Value("${app.terms.version}")
+    private String termsVersion;
 
     @Bean
     @Order(2)
@@ -95,6 +99,8 @@ public class AdminSeederConfig {
             admin.setRole(superAdminRole);
             admin.setVerified(true);
             admin.setAcceptTerms(true);
+            admin.setTermsAcceptedAt(LocalDateTime.now());
+            admin.setAcceptedTermsVersion(termsVersion);
             admin.setOnboardingStatus(OnboardingStatus.COMPLETED);
             admin.setStatus(EntityStatus.ACTIVE);
 
