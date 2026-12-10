@@ -18,6 +18,7 @@ import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.apache.coyote.BadRequestException;
 import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Sort;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.authentication.BadCredentialsException;
@@ -277,7 +278,7 @@ public class AuthController {
                 ? EntityStatus.fromCode(status)
                 : null;
 
-        PageRequest pageRequest = PageRequest.of(pageNumber, size);
+        PageRequest pageRequest = PageRequest.of(pageNumber, size, Sort.by(Sort.Direction.DESC, "createdAt"));
 
         return ResponseEntity.ok(ApiResponse.success(
                 200,

@@ -13,6 +13,7 @@ import lombok.AllArgsConstructor;
 import org.apache.coyote.BadRequestException;
 import org.springframework.core.io.Resource;
 import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Sort;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
@@ -115,7 +116,7 @@ public class PropertyController {
                 ? PropertyType.fromCode(propertyType)
                 : null;
 
-        PageRequest pageRequest = PageRequest.of(pageNumber, size);
+        PageRequest pageRequest = PageRequest.of(pageNumber, size, Sort.by(Sort.Direction.DESC, "createdAt"));
 
         return ResponseEntity.ok(
                 ApiResponse.success(

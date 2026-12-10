@@ -11,6 +11,7 @@ import jakarta.validation.Valid;
 import lombok.AllArgsConstructor;
 import org.springframework.core.io.Resource;
 import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Sort;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
@@ -20,7 +21,7 @@ import org.springframework.web.bind.annotation.*;
 import org.springframework.web.multipart.MultipartFile;
 
 @RestController
-@RequestMapping("/api/v1/agencies" )
+@RequestMapping("/api/v1/agencies")
 @AllArgsConstructor
 public class AgencyController {
 
@@ -28,8 +29,8 @@ public class AgencyController {
 
     @PostMapping(consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
     public ResponseEntity<?> createAgency(
-            @Valid @RequestPart("agency" ) CreateAgencyRequest request,
-            @RequestPart("registrationDocument" ) MultipartFile registrationDocument,
+            @Valid @RequestPart("agency") CreateAgencyRequest request,
+            @RequestPart("registrationDocument") MultipartFile registrationDocument,
             Authentication authentication
     ) {
         Users user = (Users) authentication.getPrincipal();
@@ -41,7 +42,7 @@ public class AgencyController {
         );
     }
 
-    @GetMapping("/me" )
+    @GetMapping("/me")
     public ResponseEntity<?> fetchMyAgency(Authentication authentication) {
 
         Users user = (Users) authentication.getPrincipal();
@@ -57,7 +58,7 @@ public class AgencyController {
         );
     }
 
-    @GetMapping("/me/documents/registration" )
+    @GetMapping("/me/documents/registration")
     public ResponseEntity<Resource> fetchRegistrationDocument(
             Authentication authentication
     ) {
@@ -74,12 +75,12 @@ public class AgencyController {
                 .body(document);
     }
 
-    @GetMapping("/platform" )
+    @GetMapping("/platform")
     public ResponseEntity<?> fetchAllAgencies(
             @RequestParam(required = false) Integer status,
             @RequestParam(required = false) String search,
-            @RequestParam(defaultValue = "0" ) int pageNumber,
-            @RequestParam(defaultValue = "10" ) int size,
+            @RequestParam(defaultValue = "0") int pageNumber,
+            @RequestParam(defaultValue = "10") int size,
             Authentication authentication) {
 
         Users user = (Users) authentication.getPrincipal();
@@ -88,7 +89,7 @@ public class AgencyController {
                 ? EntityStatus.fromCode(status)
                 : null;
 
-        PageRequest pageRequest = PageRequest.of(pageNumber, size);
+        PageRequest pageRequest = PageRequest.of(pageNumber, size, Sort.by(Sort.Direction.DESC, "createdAt"));
 
         return ResponseEntity.ok(
                 ApiResponse.success(
@@ -100,7 +101,7 @@ public class AgencyController {
         );
     }
 
-    @PatchMapping("/{id}/status" )
+    @PatchMapping("/{id}/status")
     public ResponseEntity<?> updateAgencyStatus(
             @PathVariable Long id,
             @Valid @RequestBody UpdateStatusRequest request,

@@ -77,6 +77,32 @@ public class UserManagementService {
         return mapToFetchUserResponse(user);
     }
 
+    @Transactional(readOnly = true)
+    public FetchUserResponse fetchUserDetails(Long userId, Users loggedInUser) {
+
+        Users user;
+
+        if (Objects.equals(loggedInUser.getRole().getRoleName(), "SUPER_ADMIN")) {
+            user = userRepo.findByIdWithRoleAndPermissions(userId)
+                    .orElseThrow(() ->
+                            new ResourceNotFoundException("User not found"));
+        } else if (Objects.equals(loggedInUser.getRole().getRoleName(), "AGENCY_ADMIN")) {
+            user = userRepo.findByIdAndAgencyId(userId, loggedInUser.getAgencyId())
+                    .orElseThrow(() ->
+                            new ResourceNotFoundException("User not found"));
+        } else {
+            if (!loggedInUser.getId().equals(userId)) {
+                throw new AccessDeniedException("You cannot view this user");
+            }
+
+            user = userRepo.findByIdWithRoleAndPermissions(userId)
+                    .orElseThrow(() ->
+                            new ResourceNotFoundException("User not found"));
+        }
+
+        return mapToFetchUserResponse(user);
+    }
+
     @Transactional
     public void createUser(CreateUserRequest request, Users creator) {
 
@@ -247,6 +273,8 @@ public class UserManagementService {
         userRepo.save(user);
     }
 
+    // HELPER METHODS
+
     @Transactional
     public void updateUserStatus(Long id, long statusCode, Users currentUser) {
 
@@ -281,8 +309,6 @@ public class UserManagementService {
 
         userRepo.save(user);
     }
-
-    // HELPER METHODS
 
     private FetchUserResponse mapToFetchUserResponse(Users user) {
 

@@ -83,4 +83,6 @@ public interface UserRepo extends JpaRepository<Users, Long> {
             @Param("landlordId") Long landlordId,
             Pageable pageable
     );
+
+    Optional<Users> findByIdAndAgencyId(Long userId, Long agencyId);
 }

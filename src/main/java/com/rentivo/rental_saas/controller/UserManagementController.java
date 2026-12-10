@@ -37,6 +37,20 @@ public class UserManagementController {
         ));
     }
 
+    @GetMapping("/{userId}")
+    public ResponseEntity<?> fetchUser(
+            @PathVariable Long userId,
+            Authentication authentication) {
+
+        Users user = (Users) authentication.getPrincipal();
+
+        return ResponseEntity.ok(ApiResponse.success(
+                200,
+                "User details fetched successfully",
+                userManagementService.fetchUserDetails(userId, user)
+        ));
+    }
+
     @PostMapping
     public ResponseEntity<?> createUser(
             @Valid @RequestBody CreateUserRequest request,
