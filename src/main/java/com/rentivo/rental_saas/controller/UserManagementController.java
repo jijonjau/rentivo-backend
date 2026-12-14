@@ -4,11 +4,13 @@ import com.rentivo.rental_saas.common.response.ApiResponse;
 import com.rentivo.rental_saas.common.response.PageResponseDto;
 import com.rentivo.rental_saas.dto.CreateUserRequest;
 import com.rentivo.rental_saas.dto.FetchUserResponse;
+import com.rentivo.rental_saas.dto.UpdateStatusRequest;
 import com.rentivo.rental_saas.entity.Users;
 import com.rentivo.rental_saas.service.UserManagementService;
 import com.rentivo.rental_saas.utils.EntityStatus;
 import jakarta.validation.Valid;
 import lombok.AllArgsConstructor;
+import org.apache.coyote.BadRequestException;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.domain.Sort;
@@ -111,12 +113,12 @@ public class UserManagementController {
     @PatchMapping("/{id}/status")
     public ResponseEntity<?> updateUserStatus(
             @PathVariable Long id,
-            @RequestParam long status,
+            @Valid @RequestBody UpdateStatusRequest request,
             Authentication authentication
-    ) {
+    ) throws BadRequestException {
         Users user = (Users) authentication.getPrincipal();
 
-        userManagementService.updateUserStatus(id, status, user);
+        userManagementService.updateUserStatus(id, request, user);
 
         return ResponseEntity.ok(
                 ApiResponse.success(200, "User status updated successfully", null)

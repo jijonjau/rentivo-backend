@@ -29,8 +29,8 @@ public class Roles {
     @ManyToMany
     @JoinTable(
             name = "role_permissions",
-            joinColumns = @JoinColumn(name = "role_id" ),
-            inverseJoinColumns = @JoinColumn(name = "permission_id" )
+            joinColumns = @JoinColumn(name = "role_id"),
+            inverseJoinColumns = @JoinColumn(name = "permission_id")
     )
     @Builder.Default
     private Set<Permissions> permissions = new HashSet<>();
@@ -38,6 +38,8 @@ public class Roles {
     @Enumerated(EnumType.STRING)
     @Column(nullable = false)
     private EntityStatus status;
+
+    private String statusReason;
 
     @Enumerated(EnumType.STRING)
     @Column(nullable = false, length = 20, updatable = false)
@@ -47,7 +49,7 @@ public class Roles {
     private boolean systemRole;
 
     @ManyToOne(fetch = FetchType.LAZY)
-    @JoinColumn(name = "owner_user_id" )
+    @JoinColumn(name = "owner_user_id")
     private Users owner;
 
     @CreationTimestamp

@@ -7,6 +7,7 @@ import com.rentivo.rental_saas.common.response.PageResponseMapper;
 import com.rentivo.rental_saas.dto.CreateRoleRequest;
 import com.rentivo.rental_saas.dto.FetchReferenceData;
 import com.rentivo.rental_saas.dto.FetchRoleResponse;
+import com.rentivo.rental_saas.dto.UpdateStatusRequest;
 import com.rentivo.rental_saas.entity.Permissions;
 import com.rentivo.rental_saas.entity.Roles;
 import com.rentivo.rental_saas.entity.Users;
@@ -15,11 +16,13 @@ import com.rentivo.rental_saas.repository.RolesRepo;
 import com.rentivo.rental_saas.utils.AccountType;
 import com.rentivo.rental_saas.utils.EntityStatus;
 import lombok.RequiredArgsConstructor;
+import org.apache.coyote.BadRequestException;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.security.access.AccessDeniedException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.util.StringUtils;
 
 import java.util.HashSet;
 import java.util.List;
@@ -283,16 +286,24 @@ public class RoleService {
     }
 
     @Transactional
-    public void updateRoleStatus(Long id, long statusCode, Users user) {
+    public void updateRoleStatus(Long id, UpdateStatusRequest request, Users user) throws BadRequestException {
 
         Roles role = roleRepo.findById(id)
                 .orElseThrow(() -> new ResourceNotFoundException("Role not found"));
 
         validateRoleAccess(user, role);
 
-        EntityStatus status = EntityStatus.fromCode(statusCode);
+        EntityStatus status = EntityStatus.fromCode(request.getStatus());
+
+        if (status == EntityStatus.DISABLED &&
+                !StringUtils.hasText(request.getReason())) {
+            throw new BadRequestException(
+                    "A reason is required when disabling a role"
+            );
+        }
 
         role.setStatus(status);
+        role.setStatusReason(request.getReason());
 
         roleRepo.save(role);
     }

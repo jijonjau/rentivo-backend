@@ -55,6 +55,8 @@ public class Users {
     @Column(nullable = false)
     private EntityStatus status;
 
+    private String statusReason;
+
     @Column(nullable = false)
     private boolean verified;
 

@@ -333,12 +333,12 @@ public class AuthController {
     @PatchMapping("/roles/{id}/status")
     public ResponseEntity<?> updateRoleStatus(
             @PathVariable Long id,
-            @RequestParam long status,
+            @Valid @RequestBody UpdateStatusRequest request,
             Authentication authentication
-    ) {
+    ) throws BadRequestException {
         Users user = (Users) authentication.getPrincipal();
 
-        roleService.updateRoleStatus(id, status, user);
+        roleService.updateRoleStatus(id, request, user);
 
         return ResponseEntity.ok(ApiResponse.success(
                 200, "Role status updated successfully", null

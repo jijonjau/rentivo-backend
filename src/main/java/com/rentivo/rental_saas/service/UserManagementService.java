@@ -8,6 +8,7 @@ import com.rentivo.rental_saas.common.response.PageResponseDto;
 import com.rentivo.rental_saas.common.response.PageResponseMapper;
 import com.rentivo.rental_saas.dto.CreateUserRequest;
 import com.rentivo.rental_saas.dto.FetchUserResponse;
+import com.rentivo.rental_saas.dto.UpdateStatusRequest;
 import com.rentivo.rental_saas.entity.Agencies;
 import com.rentivo.rental_saas.entity.Permissions;
 import com.rentivo.rental_saas.entity.Roles;
@@ -19,12 +20,14 @@ import com.rentivo.rental_saas.repository.UserRepo;
 import com.rentivo.rental_saas.utils.*;
 import lombok.RequiredArgsConstructor;
 import org.apache.commons.lang3.RandomStringUtils;
+import org.apache.coyote.BadRequestException;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.security.access.AccessDeniedException;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.util.StringUtils;
 
 import java.util.Objects;
 import java.util.Optional;
@@ -276,7 +279,7 @@ public class UserManagementService {
     // HELPER METHODS
 
     @Transactional
-    public void updateUserStatus(Long id, long statusCode, Users currentUser) {
+    public void updateUserStatus(Long id, UpdateStatusRequest request, Users currentUser) throws BadRequestException {
 
         Users user = userRepo.findById(id)
                 .orElseThrow(() -> new ResourceNotFoundException("User not found"));
@@ -303,9 +306,17 @@ public class UserManagementService {
 //            );
 //        }
 
-        EntityStatus status = EntityStatus.fromCode(statusCode);
+        EntityStatus status = EntityStatus.fromCode(request.getStatus());
+
+        if (status == EntityStatus.DISABLED &&
+                !StringUtils.hasText(request.getReason())) {
+            throw new BadRequestException(
+                    "A reason is required when disabling a user"
+            );
+        }
 
         user.setStatus(status);
+        user.setStatusReason(request.getReason());
 
         userRepo.save(user);
     }
