@@ -47,6 +47,11 @@ spring:
   lifecycle:
     timeout-per-shutdown-phase: 30s
 
+  servlet:
+    multipart:
+      max-file-size: 5MB
+      max-request-size: 50MB
+
 server:
   port: 8080
 
@@ -58,6 +63,7 @@ security:
     refresh-token-expiration: 604800000   # 7 days
     otp-token-expiration: 300000   # 5 minutes
     password-reset-token-expiration: 300000   # 5 minutes
+    must-change-password-token-expiration: 300000 # 5 minutes
 
   cookie:
     secure: ${COOKIE_SECURE:true} # local dev set to false, in prod = true
@@ -81,6 +87,7 @@ rentivo:
       register-otp: register.otp.queue
       login-otp: login.otp.queue
       reset-password-otp: reset.password.otp.queue
+      account-created: account.created.queue
 
   otp:
     expiry: 180000
@@ -100,3 +107,41 @@ rentivo:
 
   seeder:
     enabled: false
+
+app:
+  file:
+    upload:
+      base-path: uploads
+
+      # Agency documents
+      agency-documents-path: ${app.file.upload.base-path}/agencies
+      max-size: 5MB
+      allowed-types:
+        - application/pdf
+        - image/jpeg
+        - image/png
+
+      # Property images
+      property-images-path: ${app.file.upload.base-path}/properties
+      property-image-url: /api/v1/properties/public/images/
+      max-image-size: 3MB
+      max-images: 5
+      allowed-image-types:
+        - image/jpeg
+        - image/png
+        - image/webp
+
+      # Cleanup
+      cleanup-interval-ms: 3600000 # Every hour
+      cleanup-after-hours: 24
+
+  terms:
+    version: 1.0
+
+  privacy:
+    version: 1.0
+
+  data-import:
+    enabled: false
+    counties-file: data/all-county.json
+    sub-counties-file: data/all-subcounty.json

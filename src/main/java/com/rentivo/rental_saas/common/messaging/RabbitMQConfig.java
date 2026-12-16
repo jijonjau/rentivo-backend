@@ -21,6 +21,8 @@ public class RabbitMQConfig {
     private String loginOtpQueue;
     @Value("${rentivo.rabbitmq.queues.reset-password-otp}")
     private String resetPasswordOtpQueue;
+    @Value("${rentivo.rabbitmq.queues.account-created}")
+    private String accountCreatedQueue;
 
     @Bean
     public TopicExchange exchange() {
@@ -55,6 +57,11 @@ public class RabbitMQConfig {
     }
 
     @Bean
+    public Queue accountCreatedQueue() {
+        return new Queue(accountCreatedQueue);
+    }
+
+    @Bean
     public Binding registerOtpBinding(Queue registerOtpQueue, TopicExchange exchange) {
         return BindingBuilder.bind(registerOtpQueue).to(exchange).with("register.otp");
     }
@@ -67,5 +74,10 @@ public class RabbitMQConfig {
     @Bean
     public Binding resetPasswordOtpBinding(Queue resetPasswordOtpQueue, TopicExchange exchange) {
         return BindingBuilder.bind(resetPasswordOtpQueue).to(exchange).with("reset.password.otp");
+    }
+
+    @Bean
+    public Binding accountCreatedBinding(Queue accountCreatedQueue, TopicExchange exchange) {
+        return BindingBuilder.bind(accountCreatedQueue).to(exchange).with("account.created");
     }
 }
